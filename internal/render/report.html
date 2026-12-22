@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>{{TITLE}} · buildheft</title>
+<style>
+:root {
+  --page: #f6f6f4; --surface: #ffffff; --line: #dcdcd8; --ink: #191919; --ink2: #5f5f5f; --hover: #f0f0ec; --accent: #2370cd;
+  --k0: #257de0; --k1: #f47230; --k2: #00b894; --k3: #f2a600; --k4: #ee7fac; --k5: #008a17; --k6: #6a4ce2; --k7: #a3a39e;
+  --up: #dc3c3d; --down: #257de0; --edit: #f2a600; --same: #d9d9d4; --frame: #ecece8; --bad: #b3261e; --good: #006c10;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #111111; --surface: #191919; --line: #343434; --ink: #efefef; --ink2: #a6a6a6; --hover: #242424; --accent: #6aabf1;
+    --k0: #338ced; --k1: #e76624; --k2: #00a888; --k3: #d28e05; --k4: #e24d8b; --k5: #0aac23; --k6: #9887ef; --k7: #767672;
+    --up: #eb6263; --down: #338ced; --edit: #d28e05; --same: #3a3a3a; --frame: #262626; --bad: #ff8a80; --good: #5fd16f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 24px 20px 48px; }
+h1 { font-size: 22px; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.sub { color: var(--ink2); margin: 2px 0 20px; }
+.stats { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0 0 20px; }
+.stats dt { color: var(--ink2); font-size: 13px; }
+.stats dd { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; }
+.stats dd small { display: block; font-size: 13px; font-weight: 400; color: var(--ink2); line-height: 1.4; max-width: 34ch; }
+.notes { margin: 0 0 20px; padding: 0; list-style: none; }
+.notes li { padding: 2px 0; overflow-wrap: anywhere; }
+.bad { color: var(--bad); } .good { color: var(--good); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.crumbs { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.crumbs button { border: 0; background: none; padding: 2px 0; color: var(--accent); font: inherit; cursor: pointer; text-align: left; }
+.crumbs button:hover { text-decoration: underline; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); color: var(--ink2); padding: 5px 11px; font: inherit; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--surface); }
+input[type=search] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; width: 210px; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#map { display: block; width: 100%; height: min(62vh, 620px); min-height: 340px; background: var(--surface); cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 8px 0 28px; }
+.legend button, .legend span.key { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 2px 8px; }
+.legend button { cursor: pointer; } .legend button:hover { background: var(--hover); }
+.legend button[aria-pressed=true] { border-color: var(--ink2); }
+.legend i { width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.legend em { font-style: normal; color: var(--ink2); }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px 20px; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink2); padding: 8px 0; margin-bottom: -1px; font: inherit; cursor: pointer; }
+.tabs button[aria-selected=true] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+.panel > p { color: var(--ink2); max-width: 75ch; margin: 12px 0 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+th { text-align: left; color: var(--ink2); font-weight: 400; font-size: 13px; }
+th, td { padding: 5px 12px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.p { overflow-wrap: anywhere; min-width: 220px; }
+td.p button { border: 0; background: none; color: var(--accent); font: inherit; padding: 0; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+td.p button:hover { text-decoration: underline; }
+td.p small { color: var(--ink2); }
+.more { margin-top: 12px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+#tip { position: fixed; z-index: 2; pointer-events: none; max-width: min(460px, 90vw); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; box-shadow: 0 4px 14px rgb(0 0 0 / .18); font-size: 13px; overflow-wrap: anywhere; }
+#tip b { display: block; font-size: 15px; } #tip span { color: var(--ink2); }
+[hidden] { display: none !important; }
+footer { color: var(--ink2); font-size: 13px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="name"></h1>
+  <p class="sub" id="sub"></p>
+  <dl class="stats" id="stats"></dl>
+  <ul class="notes" id="notes"></ul>
+  <div class="bar">
+    <nav class="crumbs" id="crumbs" aria-label="Folder shown in the map"></nav>
+    <div class="seg" id="source" role="group" aria-label="What to show"></div>
+    <div class="seg" id="colour" role="group" aria-label="Colour by"></div>
+    <input type="search" id="find" placeholder="Find a file" aria-label="Find a file">
+  </div>
+  <canvas id="map" role="img" aria-label="Map of the build, where bigger boxes take more space. The Contents table below lists the same folder."></canvas>
+  <div class="legend" id="legend"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="panel" id="panel" role="tabpanel"></div>
+  <footer id="foot"></footer>
+</main>
+<div id="tip" hidden></div>
+<script id="data" type="application/json">{{DATA}}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const KINDS = ["Textures", "Audio", "Scenes and models", "Code and binaries", "Video", "Fonts", "Engine data files", "Other"];
+const STATES = { grew: ["Bigger or new", "--up"], shrank: ["Smaller", "--down"], edit: ["Edited, size within 1%", "--edit"], same: ["Unchanged", "--same"] };
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k != null));
+  return e;
+}
+function size(n) {
+  const sign = n < 0 ? "-" : "";
+  n = Math.abs(n);
+  if (n < 1024) return sign + n + " B";
+  let i = -1;
+  while (n >= 1024 && i < 3) { n /= 1024; i++; }
+  return sign + n.toFixed(n >= 100 ? 0 : 1) + " " + ["KB", "MB", "GB", "TB"][i];
+}
+const signed = n => (n > 0 ? "+" : "") + size(n);
+const pct = (a, b) => b ? (100 * a / b).toFixed(1) + "%" : "n/a";
+const count = (n, one) => n.toLocaleString("en") + " " + one + (n === 1 ? "" : "s");
+
+// ---- Data for the map -------------------------------------------------------
+
+function tree(rows, changes) {
+  const was = new Map((changes || []).map(c => [c.path, c]));
+  const root = { name: "", path: "", size: 0, kids: new Map(), up: null };
+  for (const r of rows) {
+    const parts = r.p.split("/");
+    let at = root;
+    at.size += r.s;
+    parts.forEach((name, i) => {
+      let k = at.kids.get(name);
+      if (!k) {
+        k = { name, path: parts.slice(0, i + 1).join("/"), size: 0, kids: null, up: at };
+        at.kids.set(name, k);
+      }
+      if (i < parts.length - 1) k.kids ||= new Map();
+      else {
+        k.kind = r.k; k.enc = r.e;
+        const c = was.get(r.p);
+        k.change = c;
+        // Under 1% counts as an edit, or one new byte would paint a huge box red.
+        const d = c ? c.new - c.old : 0;
+        k.state = !c || c.status === "moved" ? "same" : Math.abs(d) * 100 < c.old ? "edit" : d > 0 ? "grew" : d < 0 ? "shrank" : "edit";
+      }
+      k.size += r.s;
+      if (i < parts.length - 1) at = k;
+    });
+  }
+  (function finish(n) {
+    if (!n.kids) return 1;
+    n.list = [...n.kids.values()];
+    n.files = n.list.reduce((s, k) => s + finish(k), 0);
+    n.list.sort((a, b) => b.size - a.size || (a.name < b.name ? -1 : 1));
+    return n.files;
+  })(root);
+  return root;
+}
+const views = [];
+if (D.items) views.push({ key: "files", label: "Files", root: tree(D.items, D.diff && D.diff.changes), total: D.total, diff: !!D.diff });
+if (D.unity) views.push({ key: "unity", label: "Unity assets", root: tree(D.unity, D.diff && D.diff.unity), total: D.unityTotal, diff: !!(D.diff && D.diff.unity) });
+let view = views[0], here = view.root, colour = "kind", only = null, query = "", tab = null;
+
+// A folder that only holds one folder is skipped over.
+function dive(n) {
+  while (n.list && n.list.length === 1 && n.list[0].list) n = n.list[0];
+  return n;
+}
+
+// ---- Map --------------------------------------------------------------------
+
+const canvas = $("map"), ctx = canvas.getContext("2d");
+let boxes = [], css = {};
+
+function readColours() {
+  const s = getComputedStyle(document.documentElement);
+  for (const v of ["--surface", "--ink", "--ink2", "--frame", "--same", "--up", "--down", "--edit", ...KINDS.map((_, i) => "--k" + i)])
+    css[v] = s.getPropertyValue(v).trim();
+}
+function fill(n) {
+  return css[colour === "kind" ? "--k" + Math.max(0, KINDS.indexOf(n.kind)) : STATES[n.state][1]];
+}
+function inkOn(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  const l = .2126 * r + .7152 * g + .0722 * b;
+  return 1.05 / (l + .05) > (l + .05) / .0557 ? "#ffffff" : "#191919";
+}
+function shown(n) {
+  if (only && (colour === "kind" ? n.kind : n.state) !== only) return false;
+  return !query || n.path.toLowerCase().includes(query);
+}
+
+// Squarified treemap (Bruls, Huizing and van Wijk).
+function squarify(list, x, y, w, h, put) {
+  let left = list.reduce((s, n) => s + n.size, 0), i = 0;
+  while (i < list.length && left > 0 && w > 0 && h > 0) {
+    const short = Math.min(w, h), scale = w * h / left;
+    let sum = 0, worst = Infinity, j = i;
+    for (; j < list.length; j++) {
+      const s = sum + list[j].size, side = s * scale / short;
+      const big = list[i].size * scale / side, small = list[j].size * scale / side;
+      const bad = Math.max(big / side, side / big, small / side, side / small);
+      if (j > i && bad > worst) break;
+      sum = s; worst = bad;
+    }
+    const side = Math.min(sum * scale / short, Math.max(w, h));
+    let at = 0;
+    for (; i < j; i++) {
+      const len = short * list[i].size / sum;
+      if (w >= h) put(list[i], x, y + at, side, len); else put(list[i], x + at, y, len, side);
+      at += len;
+    }
+    if (w >= h) { x += side; w -= side; } else { y += side; h -= side; }
+    left -= sum;
+  }
+}
+// Godot adds the MD5 of the source path to imported files.
+const short = name => name.replace(/-[0-9a-f]{32}(?=\.)/, "");
+function clip(text, w) {
+  if (ctx.measureText(text).width <= w) return text;
+  let lo = 0, hi = text.length;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; ctx.measureText(text.slice(0, m) + "…").width <= w ? lo = m : hi = m - 1; }
+  return lo > 2 ? text.slice(0, lo) + "…" : "";
+}
+function draw() {
+  const W = canvas.clientWidth, H = canvas.clientHeight, dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = css["--surface"]; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = "middle";
+  const font = getComputedStyle(document.body).fontFamily;
+  boxes = [];
+  const put = depth => (n, x, y, w, h) => {
+    if (w < .6 || h < .6) return;
+    const gap = Math.min(1, w / 6, h / 6);
+    const X = x + gap, Y = y + gap, ww = w - 2 * gap, hh = h - 2 * gap;
+    boxes.push({ n, x, y, w, h });
+    if (n.list) {
+      let d = n, label = n.name;
+      while (d.list.length === 1 && d.list[0].list) { d = d.list[0]; label += "/" + d.name; }
+      if (w > 56 && h > 44) {
+        ctx.fillStyle = css["--frame"]; ctx.fillRect(X, Y, ww, hh);
+        ctx.font = "600 12px " + font; ctx.fillStyle = css["--ink"];
+        const right = size(n.size), rw = ctx.measureText(right).width;
+        const text = clip(label, ww - 10 - (ww > 150 ? rw + 10 : 0));
+        ctx.fillText(text, X + 5, Y + 10);
+        if (ww > 150) { ctx.font = "12px " + font; ctx.fillStyle = css["--ink2"]; ctx.fillText(right, X + ww - 5 - rw, Y + 10); }
+        squarify(d.list, X + 2, Y + 20, ww - 4, hh - 22, put(depth + 1));
+      } else if (w * h > 12) squarify(d.list, x, y, w, h, put(depth + 1));
+      else { let k = d; while (k.list) k = k.list[0]; ctx.fillStyle = fill(k); ctx.fillRect(X, Y, ww, hh); }
+      return;
+    }
+    const c = fill(n);
+    ctx.globalAlpha = shown(n) ? 1 : .13;
+    ctx.fillStyle = c; ctx.fillRect(X, Y, ww, hh);
+    if (ww > 44 && hh > 17 && shown(n)) {
+      ctx.fillStyle = inkOn(c); ctx.font = "12px " + font;
+      const two = hh > 34;
+      ctx.fillText(clip(short(n.name), ww - 10), X + 5, Y + (two ? 12 : hh / 2));
+      if (two) ctx.fillText(clip(size(n.size), ww - 10), X + 5, Y + 27);
+    }
+    ctx.globalAlpha = 1;
+  };
+  if (here.list) squarify(here.list, 0, 0, W, H, put(0));
+}
+function hit(ev) {
+  const r = canvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  for (let i = boxes.length - 1; i >= 0; i--) {
+    const b = boxes[i];
+    if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return b.n;
+  }
+  return null;
+}
+function changeText(c) {
+  if (!c) return "";
+  if (c.status === "added") return "New in this build";
+  if (c.status === "moved") return "Moved from " + c.from;
+  if (c.old === c.new) return "Changed, same size";
+  return signed(c.new - c.old) + ", was " + size(c.old);
+}
+canvas.addEventListener("pointermove", ev => {
+  const n = hit(ev), tip = $("tip");
+  if (!n) { tip.hidden = true; return; }
+  const lines = [el("b", {}, size(n.size) + "  "), el("span", {}, pct(n.size, view.total) + " of the total"), el("div", {}, n.path)];
+  if (n.list) lines.push(el("span", {}, count(n.files, "file")));
+  else {
+    lines.push(el("span", {}, n.kind + (n.enc ? ", encrypted" : "")));
+    if (view.diff) lines.push(el("div", {}, changeText(n.change) || "Unchanged"));
+  }
+  tip.replaceChildren(...lines);
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(4, Math.min(ev.clientX + 14, innerWidth - w - 8)) + "px";
+  tip.style.top = (ev.clientY + 18 + h > innerHeight ? Math.max(4, ev.clientY - h - 12) : ev.clientY + 18) + "px";
+});
+canvas.addEventListener("pointerleave", () => $("tip").hidden = true);
+canvas.addEventListener("click", ev => {
+  let n = hit(ev);
+  while (n && n.up !== here && n.up) n = n.up;
+  if (n && n.list) go(n);
+});
+addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && ev.target !== $("find") && here.up) go(here.up, true);
+});
+function go(n, up) {
+  // On the way up, step over the folders that the way down stepped over.
+  while (up && n.up && n.list.length === 1) n = n.up;
+  here = up ? n : dive(n);
+  $("tip").hidden = true;
+  refresh();
+}
+
+// ---- Controls ---------------------------------------------------------------
+
+function crumbs() {
+  const chain = [];
+  for (let n = here; n; n = n.up) chain.unshift(n);
+  const out = [];
+  chain.forEach((n, i) => {
+    const text = n.up ? n.name : D.name;
+    if (i) out.push(" / ");
+    out.push(i === chain.length - 1 ? el("strong", {}, text) : el("button", { type: "button", onclick: () => go(n, true) }, text));
+  });
+  $("crumbs").replaceChildren(...out, "  " + size(here.size));
+}
+function segment(id, options, value, set) {
+  $(id).hidden = options.length < 2;
+  $(id).replaceChildren(...options.map(([k, label]) =>
+    el("button", { type: "button", "aria-pressed": String(k === value), onclick: () => set(k) }, label)));
+}
+function controls() {
+  segment("source", views.map(v => [v.key, v.label]), view.key, k => {
+    view = views.find(v => v.key === k); here = view.root; only = null;
+    if (!view.diff) colour = "kind";
+    refresh();
+  });
+  segment("colour", view.diff ? [["kind", "Type"], ["change", "Change"]] : [["kind", "Type"]], colour, k => { colour = k; only = null; refresh(); });
+}
+function legend() {
+  const sum = new Map();
+  (function add(n) {
+    if (n.list) return n.list.forEach(add);
+    const k = colour === "kind" ? n.kind : n.state;
+    sum.set(k, (sum.get(k) || 0) + n.size);
+  })(here);
+  const keys = colour === "kind" ? KINDS.map((k, i) => [k, k, "--k" + i]) : Object.entries(STATES).map(([k, v]) => [k, ...v]);
+  $("legend").replaceChildren(...keys.filter(([k]) => sum.get(k)).map(([k, label, c]) =>
+    el("button", { type: "button", title: "Show only these", "aria-pressed": String(only === k), onclick: () => { only = only === k ? null : k; legend(); draw(); } },
+      el("i", { style: "background:var(" + c + ")" }), label, el("em", {}, size(sum.get(k))))));
+}
+
+// ---- Tables -----------------------------------------------------------------
+
+function table(heads, rows, empty) {
+  const step = 100, body = el("tbody"), box = el("div", { className: "scroll" });
+  if (!rows.length) return el("p", {}, empty);
+  let at = 0;
+  const more = el("button", { type: "button", className: "more" });
+  const add = () => {
+    for (const r of rows.slice(at, at + step))
+      body.append(el("tr", {}, ...r().map((c, i) => el("td", { className: heads[i][1] || "" }, ...[].concat(c)))));
+    at += step;
+    more.hidden = at >= rows.length;
+    more.textContent = "Show more (" + (rows.length - at).toLocaleString("en") + " left)";
+  };
+  more.onclick = add;
+  add();
+  box.append(el("table", {}, el("thead", {}, el("tr", {}, ...heads.map(([h, c]) => el("th", { className: c || "", scope: "col" }, h)))), body));
+  return el("div", {}, box, more);
+}
+const matches = p => !query || p.toLowerCase().includes(query);
+function leaves(n, out = []) {
+  if (n.list) n.list.forEach(k => leaves(k, out)); else out.push(n);
+  return out;
+}
+const tabs = {
+  contents: {
+    label: () => "Contents", on: () => true,
+    body: () => {
+      const list = query ? leaves(here).filter(n => matches(n.path)).sort((a, b) => b.size - a.size) : here.list || [];
+      return [table([["Name", "p"], ["Size", "n"], ["Share", "n"], ["Files", "n"]], list.map(n => () => [
+        n.list ? el("button", { type: "button", onclick: () => go(n) }, n.name + "/") : query ? n.path : n.name,
+        size(n.size), pct(n.size, here.size), n.list ? n.files.toLocaleString("en") : ""]), "No file matches.")];
+    }
+  },
+  largest: {
+    label: () => "Largest files", on: () => true,
+    body: () => [table([["File", "p"], ["Type"], ["Size", "n"], ["Share", "n"]],
+      leaves(view.root).filter(n => matches(n.path)).sort((a, b) => b.size - a.size).slice(0, 1000)
+        .map(n => () => [n.path, n.kind, size(n.size), pct(n.size, view.total)]), "No file matches.")]
+  },
+  changes: {
+    label: () => "Changes (" + changes().length + ")", on: () => view.diff,
+    body: () => [table([["File", "p"], ["Before", "n"], ["After", "n"], ["Change", "n"]],
+      changes().filter(c => matches(c.path)).map(c => () => [
+        c.status === "moved" ? [c.path, el("br"), el("small", {}, "moved from " + c.from)] : c.path,
+        c.status === "added" ? "new" : size(c.old), c.status === "removed" ? "removed" : size(c.new),
+        c.status === "moved" ? "moved" : c.old === c.new ? "new content" : signed(c.new - c.old)]), "Nothing changed.")]
+  },
+  update: {
+    label: () => "Update estimate", on: () => view.key === "files" && D.diff && D.files > 0,
+    body: () => [
+      el("p", {}, "Steam cuts files into chunks of about 1 MB and sends the chunks that the old build does not have. Valve does not publish how it looks for matching chunks, so there are two figures. The low one finds old chunks at any position in a file. The high one only finds them at multiples of 1 MB. Both are before Steam's compression, and neither is Steam's own number."),
+      table([["File on disk", "p"], ["Size", "n"], ["Low", "n"], ["High", "n"]],
+        (D.diff.updates || []).map(u => () => [u.path, size(u.size), size(u.low), size(u.high)]), "No file needs an update.")]
+  },
+  dups: {
+    label: () => "Duplicates (" + (D.dups || []).length + ")", on: () => view.key === "files" && !!D.dups,
+    body: () => [el("p", {}, "Files with exactly the same content. Some copies may be there on purpose."),
+      table([["Copies", "p"], ["Each", "n"], ["Extra", "n"]], D.dups.filter(g => g.paths.some(matches)).map(g => () => [
+        g.paths.slice(0, 20).flatMap((p, i) => i ? [el("br"), p] : [p]).concat(g.paths.length > 20 ? [el("br"), el("small", {}, "and " + (g.paths.length - 20) + " more")] : []),
+        size(g.size), size(g.waste)]), "No file matches.")]
+  },
+  extra: {
+    label: () => "Meant for players? (" + (D.extra || []).length + ")", on: () => view.key === "files" && !!D.extra,
+    body: () => [el("p", {}, "Judged by name alone. Have a look before you delete anything."),
+      table([["File", "p"], ["Why it is listed"], ["Size", "n"]], D.extra.filter(x => matches(x.p)).map(x => () => [x.p, x.why, size(x.s)]), "No file matches.")]
+  },
+  categories: {
+    label: () => "Unity categories", on: () => view.key === "unity" && !!D.unityCat,
+    body: () => [table([["Category", "p"], ["Uncompressed", "n"]], [...D.unityCat].sort((a, b) => b.size - a.size).map(c => () => [c.name, size(c.size)]), "")]
+  }
+};
+const changes = () => (view.key === "files" ? D.diff.changes : D.diff.unity) || [];
+function panel() {
+  const open = Object.keys(tabs).filter(k => tabs[k].on());
+  if (!open.includes(tab)) tab = open.includes("changes") ? "changes" : "contents";
+  $("tabs").replaceChildren(...open.map(k => el("button", { type: "button", role: "tab", "aria-selected": String(k === tab), onclick: () => { tab = k; panel(); } }, tabs[k].label())));
+  $("panel").replaceChildren(...tabs[tab].body());
+}
+
+// ---- Page -------------------------------------------------------------------
+
+function head() {
+  $("name").textContent = D.name;
+  $("sub").textContent = [D.engine, D.files ? count(D.files, "file") + " on disk" : "", D.diff ? "compared with " + D.diff.base : ""].filter(Boolean).join(" · ");
+  const stat = (t, v, note) => el("div", {}, el("dt", {}, t), el("dd", {}, v, note ? el("small", {}, note) : null));
+  const out = [];
+  if (D.files) out.push(stat("Size on disk", size(D.total)));
+  if (D.files && D.diff) {
+    const d = D.diff.new - D.diff.old;
+    out.push(stat("Change", signed(d), pct(d, D.diff.old) + ", was " + size(D.diff.old)));
+    const lo = size(D.diff.updateLow), hi = size(D.diff.updateHigh);
+    out.push(stat("Estimated Steam-style update", lo === hi ? hi : lo + " to " + hi, "An estimate before compression, not Steam's own number"));
+  }
+  if (D.dups) out.push(stat("Extra copies", size(D.dups.reduce((s, g) => s + g.waste, 0)), count(D.dups.length, "group") + " of identical files"));
+  if (D.unity) out.push(stat("Unity assets", size(D.unityTotal), "From the editor log. Uncompressed and rounded, so it does not add up to the size on disk"));
+  $("stats").replaceChildren(...out);
+  $("notes").replaceChildren(
+    ...(D.checks || []).map(c => el("li", {}, el("strong", { className: c.ok ? "good" : "bad" }, c.ok ? "✓ Within limit: " : "✗ Over limit: "), c.name + " " + size(c.actual) + ", limit " + size(c.limit))),
+    ...(D.warnings || []).map(w => el("li", {}, "Note: " + w)));
+  $("foot").textContent = "Made with " + D.tool + ". 1 KB is 1024 bytes.";
+}
+function refresh() { crumbs(); controls(); legend(); panel(); draw(); }
+$("find").addEventListener("input", ev => { query = ev.target.value.trim().toLowerCase(); panel(); draw(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColours(); draw(); });
+readColours(); head(); refresh();
+new ResizeObserver(draw).observe(canvas);
+</script>
+</body>
+</html>

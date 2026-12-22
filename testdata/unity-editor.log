@@ -1,0 +1,32 @@
+[Licensing::Module] made up for the tests, in the layout that Unity prints
+Build Report
+Uncompressed usage by category (Percentages based on user generated assets only):
+Textures               1.0 mb	 100.0% 
+Total User Assets      1.0 mb	 100.0% 
+Complete build size    9.0 mb
+Used Assets and files from the Resources folder, sorted by uncompressed size:
+ 1.0 mb	 11.1% Assets/Old/from an earlier build.png
+-------------------------------------------------------------------------------
+DisplayProgressbar: Building Player
+
+-------------------------------------------------------------------------------
+Build Report
+Uncompressed usage by category (Percentages based on user generated assets only):
+Textures               128.0 mb	 94.3% 
+Meshes                 892.6 kb	 0.6% 
+Sounds                 0.0 kb	 0.0% 
+Other Assets           1.4 mb	 1.1% 
+Total User Assets      130.3 mb	 100.0% 
+Complete build size    1.5 gb
+Used Assets and files from the Resources folder, sorted by uncompressed size:
+ 21.3 mb	 15.3% Assets/Art/Facade 1.png
+ 520.7 kb	 0.5% Resources/unity_builtin_extra
+ 2.7 mb	 2.5% Built-in Texture2D: Splash Screen Unity Logo
+ 0.4 kb	 0.0% Built-in Sprite: 
+-------------------------------------------------------------------------------
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+ 1.0 mb	 1.0% this line comes after the report
+Bundle Name: levels
+Uncompressed usage by category (Percentages based on user generated assets only):
+Textures               2.0 mb	 100.0% 
+Total User Assets      2.0 mb	 100.0% 

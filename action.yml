@@ -1,0 +1,69 @@
+name: buildheft
+description: Show what takes up space in a packaged game, compare it with an earlier build, and fail over a size limit.
+branding:
+  icon: package
+  color: blue
+inputs:
+  path:
+    description: The build folder or file.
+    required: true
+  base:
+    description: The older build, or a snapshot of it. If nothing is there yet, the comparison is skipped.
+    default: ""
+  unity-log:
+    description: Unity Editor.log of this build.
+    default: ""
+  max-size:
+    description: Fail if the build is larger than this, such as 500MB.
+    default: ""
+  max-growth:
+    description: Fail if the build grew by more than this, such as 10MB or 5%.
+    default: ""
+  max-update:
+    description: Fail if the high end of the estimated update is larger than this.
+    default: ""
+  html:
+    description: Where to write the report.
+    default: buildheft.html
+  snapshot:
+    description: Where to save the snapshot that later runs can use as base.
+    default: buildheft.json
+  comment:
+    description: Set to true to post the summary on the pull request, and to update it on later runs. Needs pull-requests write permission.
+    default: "false"
+  token:
+    description: Token for the comment.
+    default: ${{ github.token }}
+outputs:
+  result:
+    description: ok, or over when a limit was passed.
+    value: ${{ steps.run.outputs.result }}
+  html:
+    description: Path of the report.
+    value: ${{ steps.run.outputs.html }}
+  snapshot:
+    description: Path of the snapshot.
+    value: ${{ steps.run.outputs.snapshot }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version: stable
+        cache: false
+    - id: run
+      shell: bash
+      env:
+        BH_PATH: ${{ inputs.path }}
+        BH_BASE: ${{ inputs.base }}
+        BH_UNITY_LOG: ${{ inputs.unity-log }}
+        BH_MAX_SIZE: ${{ inputs.max-size }}
+        BH_MAX_GROWTH: ${{ inputs.max-growth }}
+        BH_MAX_UPDATE: ${{ inputs.max-update }}
+        BH_HTML: ${{ inputs.html }}
+        BH_SNAPSHOT: ${{ inputs.snapshot }}
+        BH_COMMENT: ${{ inputs.comment }}
+        BH_PR: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ inputs.token }}
+        BH_ACTION: ${{ github.action_path }}
+      run: bash "$BH_ACTION/action/run.sh"

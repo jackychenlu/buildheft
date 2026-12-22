@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>super-dungeon-delve 1.0.1 · buildheft</title>
+<style>
+:root {
+  --page: #f6f6f4; --surface: #ffffff; --line: #dcdcd8; --ink: #191919; --ink2: #5f5f5f; --hover: #f0f0ec; --accent: #2370cd;
+  --k0: #257de0; --k1: #f47230; --k2: #00b894; --k3: #f2a600; --k4: #ee7fac; --k5: #008a17; --k6: #6a4ce2; --k7: #a3a39e;
+  --up: #dc3c3d; --down: #257de0; --edit: #f2a600; --same: #d9d9d4; --frame: #ecece8; --bad: #b3261e; --good: #006c10;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #111111; --surface: #191919; --line: #343434; --ink: #efefef; --ink2: #a6a6a6; --hover: #242424; --accent: #6aabf1;
+    --k0: #338ced; --k1: #e76624; --k2: #00a888; --k3: #d28e05; --k4: #e24d8b; --k5: #0aac23; --k6: #9887ef; --k7: #767672;
+    --up: #eb6263; --down: #338ced; --edit: #d28e05; --same: #3a3a3a; --frame: #262626; --bad: #ff8a80; --good: #5fd16f;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 24px 20px 48px; }
+h1 { font-size: 22px; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.sub { color: var(--ink2); margin: 2px 0 20px; }
+.stats { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0 0 20px; }
+.stats dt { color: var(--ink2); font-size: 13px; }
+.stats dd { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; }
+.stats dd small { display: block; font-size: 13px; font-weight: 400; color: var(--ink2); line-height: 1.4; max-width: 34ch; }
+.notes { margin: 0 0 20px; padding: 0; list-style: none; }
+.notes li { padding: 2px 0; overflow-wrap: anywhere; }
+.bad { color: var(--bad); } .good { color: var(--good); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.crumbs { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.crumbs button { border: 0; background: none; padding: 2px 0; color: var(--accent); font: inherit; cursor: pointer; text-align: left; }
+.crumbs button:hover { text-decoration: underline; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); color: var(--ink2); padding: 5px 11px; font: inherit; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--surface); }
+input[type=search] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; width: 210px; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#map { display: block; width: 100%; height: min(62vh, 620px); min-height: 340px; background: var(--surface); cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 8px 0 28px; }
+.legend button, .legend span.key { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 13px; padding: 2px 8px; }
+.legend button { cursor: pointer; } .legend button:hover { background: var(--hover); }
+.legend button[aria-pressed=true] { border-color: var(--ink2); }
+.legend i { width: 11px; height: 11px; border-radius: 2px; flex: none; }
+.legend em { font-style: normal; color: var(--ink2); }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px 20px; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink2); padding: 8px 0; margin-bottom: -1px; font: inherit; cursor: pointer; }
+.tabs button[aria-selected=true] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+.panel > p { color: var(--ink2); max-width: 75ch; margin: 12px 0 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+th { text-align: left; color: var(--ink2); font-weight: 400; font-size: 13px; }
+th, td { padding: 5px 12px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.p { overflow-wrap: anywhere; min-width: 220px; }
+td.p button { border: 0; background: none; color: var(--accent); font: inherit; padding: 0; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+td.p button:hover { text-decoration: underline; }
+td.p small { color: var(--ink2); }
+.more { margin-top: 12px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+#tip { position: fixed; z-index: 2; pointer-events: none; max-width: min(460px, 90vw); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; box-shadow: 0 4px 14px rgb(0 0 0 / .18); font-size: 13px; overflow-wrap: anywhere; }
+#tip b { display: block; font-size: 15px; } #tip span { color: var(--ink2); }
+[hidden] { display: none !important; }
+footer { color: var(--ink2); font-size: 13px; margin-top: 32px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="name"></h1>
+  <p class="sub" id="sub"></p>
+  <dl class="stats" id="stats"></dl>
+  <ul class="notes" id="notes"></ul>
+  <div class="bar">
+    <nav class="crumbs" id="crumbs" aria-label="Folder shown in the map"></nav>
+    <div class="seg" id="source" role="group" aria-label="What to show"></div>
+    <div class="seg" id="colour" role="group" aria-label="Colour by"></div>
+    <input type="search" id="find" placeholder="Find a file" aria-label="Find a file">
+  </div>
+  <canvas id="map" role="img" aria-label="Map of the build, where bigger boxes take more space. The Contents table below lists the same folder."></canvas>
+  <div class="legend" id="legend"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="panel" id="panel" role="tabpanel"></div>
+  <footer id="foot"></footer>
+</main>
+<div id="tip" hidden></div>
+<script id="data" type="application/json">{"name":"super-dungeon-delve 1.0.1","tool":"buildheft 0.1.0","engine":"Godot 3.1.0","total":29374376,"files":6,"items":[{"p":".gdignore","s":0,"k":"Other"},{"p":"index.html","s":7085,"k":"Other"},{"p":"index.js","s":332986,"k":"Code and binaries"},{"p":"index.pck/.import/4x4.png-3fbbcd971fdbfd2bcbad44590b3d341e.stex","s":109,"k":"Textures"},{"p":"index.pck/assets/efx/4x4.png.import","s":649,"k":"Other"},{"p":"index.pck/.import/blob.png-f39b11c766f2a0a1245b71012b59049e.stex","s":185,"k":"Textures"},{"p":"index.pck/assets/efx/blob.png.import","s":653,"k":"Other"},{"p":"index.pck/.import/bone.png-f1361f4919ba5eb89a7ce29fbdc78435.stex","s":175,"k":"Textures"},{"p":"index.pck/assets/efx/bone.png.import","s":652,"k":"Other"},{"p":"index.pck/.import/light-sm.png-617d563d6febe0c1a49acf2a9a25cb83.stex","s":2014,"k":"Textures"},{"p":"index.pck/assets/efx/light-sm.png.import","s":663,"k":"Other"},{"p":"index.pck/.import/light.png-659c970192a8db745011b433e2e96f25.stex","s":294774,"k":"Textures"},{"p":"index.pck/assets/efx/light.png.import","s":654,"k":"Other"},{"p":"index.pck/assets/fonts/LifeCraft_Font.ttf","s":45804,"k":"Fonts"},{"p":"index.pck/.import/icon.png-b6a7fb2db36edd3d95dc42f1dc8c1c5d.stex","s":6919,"k":"Textures"},{"p":"index.pck/assets/icon.png.import","s":647,"k":"Other"},{"p":"index.pck/.import/chest.png-ffe60cafff30c1781f18fc83a85aecd8.stex","s":373,"k":"Textures"},{"p":"index.pck/assets/misc/chest.png.import","s":656,"k":"Other"},{"p":"index.pck/.import/coin.png-308d8b4e99f6975e56144a2ce13aea75.stex","s":277,"k":"Textures"},{"p":"index.pck/assets/misc/coin.png.import","s":653,"k":"Other"},{"p":"index.pck/.import/blood.png-7459d80e920489e02b2a41aeb75efd51.stex","s":216,"k":"Textures"},{"p":"index.pck/assets/misc/deco/blood.png.import","s":662,"k":"Other"},{"p":"index.pck/.import/bones.png-07572b8aceca37be4eb87caaf932e9e5.stex","s":261,"k":"Textures"},{"p":"index.pck/assets/misc/deco/bones.png.import","s":661,"k":"Other"},{"p":"index.pck/.import/crack.png-9b7d8bf7dec658b117ad2f03c0a14975.stex","s":412,"k":"Textures"},{"p":"index.pck/assets/misc/deco/crack.png.import","s":662,"k":"Other"},{"p":"index.pck/.import/skull.png-2c15ea10e50614705d57c356fc3ab2ff.stex","s":304,"k":"Textures"},{"p":"index.pck/assets/misc/deco/skull.png.import","s":661,"k":"Other"},{"p":"index.pck/.import/torch_1.png-cdf08f83d45fb6212a5a2c3ffb3a28d8.stex","s":290,"k":"Textures"},{"p":"index.pck/assets/misc/deco/torch_1.png.import","s":667,"k":"Other"},{"p":"index.pck/.import/torch_2.png-ac0beb0a11cf4f6dea84831489196abd.stex","s":282,"k":"Textures"},{"p":"index.pck/assets/misc/deco/torch_2.png.import","s":667,"k":"Other"},{"p":"index.pck/.import/torch_3.png-7e5f8265cbb0310de6ee9ecd155208a8.stex","s":297,"k":"Textures"},{"p":"index.pck/assets/misc/deco/torch_3.png.import","s":667,"k":"Other"},{"p":"index.pck/.import/torch_4.png-689e95d4f830657dfb6289ac08e049dd.stex","s":291,"k":"Textures"},{"p":"index.pck/assets/misc/deco/torch_4.png.import","s":667,"k":"Other"},{"p":"index.pck/.import/key.png-1ec19278ee1667f53b3b94253832b56a.stex","s":239,"k":"Textures"},{"p":"index.pck/assets/misc/key.png.import","s":650,"k":"Other"},{"p":"index.pck/.import/ladder.png-c581e4c0d3f4b2474efdf497849fcdd5.stex","s":281,"k":"Textures"},{"p":"index.pck/assets/misc/ladder.png.import","s":660,"k":"Other"},{"p":"index.pck/.import/potion.png-2b4d9ffd6919e5b218c9aa0fa79a2a38.stex","s":298,"k":"Textures"},{"p":"index.pck/assets/misc/potion.png.import","s":659,"k":"Other"},{"p":"index.pck/.import/gameover.ogg-0796e33fb56d57dd477549a4fe360a42.oggstr","s":605415,"k":"Audio"},{"p":"index.pck/assets/music/gameover.ogg.import","s":307,"k":"Other"},{"p":"index.pck/.import/main.ogg-c3cbdd9fa9a68ef730fa122b58a5390f.oggstr","s":2318783,"k":"Audio"},{"p":"index.pck/assets/music/main.ogg.import","s":295,"k":"Other"},{"p":"index.pck/.import/title.wav-01bfab1a13469a53d2678f216bb06949.sample","s":2646177,"k":"Audio"},{"p":"index.pck/assets/music/title.wav.import","s":410,"k":"Other"},{"p":"index.pck/.import/bones.wav-d128c1cb326e51d208ba7e1649da5d38.sample","s":116649,"k":"Audio"},{"p":"index.pck/assets/sfx/bones.wav.import","s":409,"k":"Other"},{"p":"index.pck/.import/coins.wav-299c7f2aa46d272e205bf6d1274a9c91.sample","s":261641,"k":"Audio"},{"p":"index.pck/assets/sfx/coins.wav.import","s":409,"k":"Other"},{"p":"index.pck/.import/death.wav-35f382efb5bef8a544165b5ab2f1779e.sample","s":196061,"k":"Audio"},{"p":"index.pck/assets/sfx/death.wav.import","s":409,"k":"Other"},{"p":"index.pck/.import/exit.wav-8fe5ce97e9be2a8529264a33c791d706.sample","s":27217,"k":"Audio"},{"p":"index.pck/assets/sfx/exit.wav.import","s":406,"k":"Other"},{"p":"index.pck/.import/footstep.wav-6535468b5cc85a24886527f0938978dc.sample","s":17961,"k":"Audio"},{"p":"index.pck/assets/sfx/footstep.wav.import","s":418,"k":"Other"},{"p":"index.pck/.import/grunts.wav-24586b0e07baf9477d4a39034d3daf6b.sample","s":49989,"k":"Audio"},{"p":"index.pck/assets/sfx/grunts.wav.import","s":412,"k":"Other"},{"p":"index.pck/.import/heal.wav-0cc12f8dee3d2488792eb5cc13c38fcc.sample","s":86177,"k":"Audio"},{"p":"index.pck/assets/sfx/heal.wav.import","s":406,"k":"Other"},{"p":"index.pck/.import/slurp.wav-b2f2699875ac7da7f3b44f989ca065c3.sample","s":80705,"k":"Audio"},{"p":"index.pck/assets/sfx/slurp.wav.import","s":409,"k":"Other"},{"p":"index.pck/.import/smack.wav-402a1bdb53041080a014c74622a9885f.sample","s":206217,"k":"Audio"},{"p":"index.pck/assets/sfx/smack.wav.import","s":409,"k":"Other"},{"p":"index.pck/.import/squish.wav-2452a427d4bf7cceea64eb2ee51d31da.sample","s":212877,"k":"Audio"},{"p":"index.pck/assets/sfx/squish.wav.import","s":412,"k":"Other"},{"p":"index.pck/.import/swipe.wav-49884c470ab941bb37b01c4f82204ed9.sample","s":73677,"k":"Audio"},{"p":"index.pck/assets/sfx/swipe.wav.import","s":409,"k":"Other"},{"p":"index.pck/.import/boot.png-5c74c48bf69d536337c10d6b1449be53.stex","s":419216,"k":"Textures"},{"p":"index.pck/assets/splash/boot.png.import","s":654,"k":"Other"},{"p":"index.pck/.import/gameover.png-e38b390e87e96c4e8a42b72eb3c8946f.stex","s":65236,"k":"Textures"},{"p":"index.pck/assets/splash/gameover.png.import","s":669,"k":"Other"},{"p":"index.pck/.import/title.png-891056f2dceb4efd7d7a53caa3ecee24.stex","s":464060,"k":"Textures"},{"p":"index.pck/assets/splash/title.png.import","s":657,"k":"Other"},{"p":"index.pck/.import/orc_warrior_run_anim_f0.png-ff1b48ed0c30a5d942f17fb87670bbd3.stex","s":283,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/orc_warrior_run_anim_f0.png.import","s":722,"k":"Other"},{"p":"index.pck/.import/orc_warrior_run_anim_f1.png-7a4681241d00757a7c34222321bc53a6.stex","s":292,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/orc_warrior_run_anim_f1.png.import","s":722,"k":"Other"},{"p":"index.pck/.import/orc_warrior_run_anim_f2.png-1c8683aa2961b54dbf0b592b0c95c9f4.stex","s":288,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/orc_warrior_run_anim_f2.png.import","s":722,"k":"Other"},{"p":"index.pck/.import/orc_warrior_run_anim_f3.png-f8ad35d455bf203d018e1d7db9b0b314.stex","s":275,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/orc_warrior_run_anim_f3.png.import","s":722,"k":"Other"},{"p":"index.pck/.import/skelet_run_anim_f0.png-d3cb557767b15bd9dd347838275cc797.stex","s":252,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/skelet_run_anim_f0.png.import","s":708,"k":"Other"},{"p":"index.pck/.import/skelet_run_anim_f1.png-b10230ee09373b87921958b953a21d92.stex","s":250,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/skelet_run_anim_f1.png.import","s":708,"k":"Other"},{"p":"index.pck/.import/skelet_run_anim_f2.png-4b07690088655778a74952f54e319836.stex","s":250,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/skelet_run_anim_f2.png.import","s":708,"k":"Other"},{"p":"index.pck/.import/skelet_run_anim_f3.png-f9e946aeca050c83272add648d577f78.stex","s":235,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/skelet_run_anim_f3.png.import","s":708,"k":"Other"},{"p":"index.pck/.import/skeleton_v2_1.png-8b03e6c6e28ae89f55aa5923c3af8d6d.stex","s":411,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/skeleton_v2_1.png.import","s":692,"k":"Other"},{"p":"index.pck/.import/skeleton_v2_2.png-b8efcde53d1f1ade6a8efa3179e238cc.stex","s":402,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/skeleton_v2_2.png.import","s":692,"k":"Other"},{"p":"index.pck/.import/skeleton_v2_3.png-8fe68cb5da7452ed30e9e01fe372f21a.stex","s":447,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/skeleton_v2_3.png.import","s":692,"k":"Other"},{"p":"index.pck/.import/skeleton_v2_4.png-dcd75387dea007a192fc0047369864fc.stex","s":444,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/skeleton_v2_4.png.import","s":692,"k":"Other"},{"p":"index.pck/.import/swampy_run_anim_f1.png-7bbf531f364e7a36de2dcf3b719cbd16.stex","s":297,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/swampy_run_anim_f1.png.import","s":707,"k":"Other"},{"p":"index.pck/.import/swampy_run_anim_f2.png-73cc19d20eb7196c729b68e491380dad.stex","s":303,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/swampy_run_anim_f2.png.import","s":707,"k":"Other"},{"p":"index.pck/.import/swampy_run_anim_f3.png-3bc1c1b9f66e2343be455e170ec55ac5.stex","s":301,"k":"Textures"},{"p":"index.pck/assets/sprites/monsters/swampy_run_anim_f3.png.import","s":707,"k":"Other"},{"p":"index.pck/.import/knight_m_hit_anim_f0.png-9fe1202d0abf0282a2df78caa2b6647e.stex","s":355,"k":"Textures"},{"p":"index.pck/assets/sprites/player/knight_m_hit_anim_f0.png.import","s":712,"k":"Other"},{"p":"index.pck/.import/knight_m_idle_anim_f0.png-c813427f1b84f2ef9c83ce8b8fd8c150.stex","s":369,"k":"Textures"},{"p":"index.pck/assets/sprites/player/knight_m_idle_anim_f0.png.import","s":715,"k":"Other"},{"p":"index.pck/.import/knight_m_idle_anim_f1.png-6475c79f5e6c2053fc788b6796651d31.stex","s":349,"k":"Textures"},{"p":"index.pck/assets/sprites/player/knight_m_idle_anim_f1.png.import","s":715,"k":"Other"},{"p":"index.pck/.import/knight_m_idle_anim_f2.png-be88bb26c46897148ee32c8b914eb35a.stex","s":350,"k":"Textures"},{"p":"index.pck/assets/sprites/player/knight_m_idle_anim_f2.png.import","s":715,"k":"Other"},{"p":"index.pck/.import/knight_m_idle_anim_f3.png-945a754548c4d0ed6df9b60c4c4c2e30.stex","s":355,"k":"Textures"},{"p":"index.pck/assets/sprites/player/knight_m_idle_anim_f3.png.import","s":715,"k":"Other"},{"p":"index.pck/.import/knight_m_run_anim_f0.png-08c2fe6352f1269f7afc8b035253ff5c.stex","s":364,"k":"Textures"},{"p":"index.pck/assets/sprites/player/knight_m_run_anim_f0.png.import","s":712,"k":"Other"},{"p":"index.pck/.import/knight_m_run_anim_f1.png-39e6f4f33f9cff5ecb230542e22d698b.stex","s":376,"k":"Textures"},{"p":"index.pck/assets/sprites/player/knight_m_run_anim_f1.png.import","s":712,"k":"Other"},{"p":"index.pck/.import/knight_m_run_anim_f2.png-3eb118bc65e9e4e1c9a06ae8b4829575.stex","s":371,"k":"Textures"},{"p":"index.pck/assets/sprites/player/knight_m_run_anim_f2.png.import","s":712,"k":"Other"},{"p":"index.pck/.import/knight_m_run_anim_f3.png-b2c2ebcb3b42430630982ecda6ba1358.stex","s":366,"k":"Textures"},{"p":"index.pck/assets/sprites/player/knight_m_run_anim_f3.png.import","s":712,"k":"Other"},{"p":"index.pck/.import/weapon_red_gem_sword.png-0b483d5451a3ded780db39f42093c7ce.stex","s":248,"k":"Textures"},{"p":"index.pck/assets/sprites/player/weapon_red_gem_sword.png.import","s":712,"k":"Other"},{"p":"index.pck/.import/tiles.png-5543c94a7422728438498b2cd4eb36c8.stex","s":6650,"k":"Textures"},{"p":"index.pck/assets/tiles/tiles.png.import","s":659,"k":"Other"},{"p":"index.pck/.import/tilesv2.png-c2a49151244c4b7d6aa0fd8207cd9746.stex","s":35400,"k":"Textures"},{"p":"index.pck/assets/tiles/tilesv2.png.import","s":665,"k":"Other"},{"p":"index.pck/.import/pointer.png-133392f260ecc87b51a28d66b4343076.stex","s":288,"k":"Textures"},{"p":"index.pck/assets/ui/pointer.png.import","s":660,"k":"Other"},{"p":"index.pck/core/game-over.gdc","s":599,"k":"Code and binaries"},{"p":"index.pck/core/game-over.tscn","s":1788,"k":"Scenes and models"},{"p":"index.pck/core/main.gdc","s":4421,"k":"Code and binaries"},{"p":"index.pck/core/main.tscn","s":6178,"k":"Scenes and models"},{"p":"index.pck/core/map.gdc","s":6506,"k":"Code and binaries"},{"p":"index.pck/core/map.tscn","s":397,"k":"Scenes and models"},{"p":"index.pck/core/pause-menu.gdc","s":2626,"k":"Code and binaries"},{"p":"index.pck/core/start-menu.gdc","s":1823,"k":"Code and binaries"},{"p":"index.pck/core/start-menu.tscn","s":3734,"k":"Scenes and models"},{"p":"index.pck/default_bus_layout.tres","s":368,"k":"Scenes and models"},{"p":"index.pck/entities/bone.gdc","s":889,"k":"Code and binaries"},{"p":"index.pck/entities/bone.tscn","s":1123,"k":"Scenes and models"},{"p":"index.pck/entities/chest.gdc","s":573,"k":"Code and binaries"},{"p":"index.pck/entities/chest.tscn","s":2449,"k":"Scenes and models"},{"p":"index.pck/entities/deco.tscn","s":83,"k":"Scenes and models"},{"p":"index.pck/entities/exit.gdc","s":291,"k":"Code and binaries"},{"p":"index.pck/entities/exit.tscn","s":712,"k":"Scenes and models"},{"p":"index.pck/entities/monster-goblin.gdc","s":1538,"k":"Code and binaries"},{"p":"index.pck/entities/monster-skel.gdc","s":1375,"k":"Code and binaries"},{"p":"index.pck/entities/monster-slime.gdc","s":1094,"k":"Code and binaries"},{"p":"index.pck/entities/monster.gdc","s":2800,"k":"Code and binaries"},{"p":"index.pck/entities/monster.tscn","s":4976,"k":"Scenes and models"},{"p":"index.pck/entities/player.gdc","s":7059,"k":"Code and binaries"},{"p":"index.pck/entities/player.tscn","s":3905,"k":"Scenes and models"},{"p":"index.pck/entities/potion.gdc","s":496,"k":"Code and binaries"},{"p":"index.pck/entities/potion.tscn","s":2830,"k":"Scenes and models"},{"p":"index.pck/entities/slime.gdc","s":551,"k":"Code and binaries"},{"p":"index.pck/entities/slime.tscn","s":456,"k":"Scenes and models"},{"p":"index.pck/entities/torch.gdc","s":242,"k":"Code and binaries"},{"p":"index.pck/entities/torch.tscn","s":1170,"k":"Scenes and models"},{"p":"index.pck/entities/weapon.gdc","s":735,"k":"Code and binaries"},{"p":"index.pck/entities/weapon.tscn","s":1302,"k":"Scenes and models"},{"p":"index.pck/lib/globals.gdc","s":313,"k":"Code and binaries"},{"p":"index.pck/lib/level-gen-zone.gdc","s":3052,"k":"Code and binaries"},{"p":"index.pck/resources/dungeon-tiles.tres","s":11590,"k":"Scenes and models"},{"p":"index.pck/resources/environment.tres","s":163,"k":"Scenes and models"},{"p":"index.pck/resources/font.tres","s":303,"k":"Scenes and models"},{"p":"index.pck/resources/theme.tres","s":6737664,"k":"Scenes and models"},{"p":"index.pck/core/game-over.gd.remap","s":41,"k":"Code and binaries"},{"p":"index.pck/core/main.gd.remap","s":36,"k":"Code and binaries"},{"p":"index.pck/core/map.gd.remap","s":35,"k":"Code and binaries"},{"p":"index.pck/core/pause-menu.gd.remap","s":42,"k":"Code and binaries"},{"p":"index.pck/core/start-menu.gd.remap","s":42,"k":"Code and binaries"},{"p":"index.pck/entities/bone.gd.remap","s":40,"k":"Code and binaries"},{"p":"index.pck/entities/chest.gd.remap","s":41,"k":"Code and binaries"},{"p":"index.pck/entities/exit.gd.remap","s":40,"k":"Code and binaries"},{"p":"index.pck/entities/monster-goblin.gd.remap","s":50,"k":"Code and binaries"},{"p":"index.pck/entities/monster-skel.gd.remap","s":48,"k":"Code and binaries"},{"p":"index.pck/entities/monster-slime.gd.remap","s":49,"k":"Code and binaries"},{"p":"index.pck/entities/monster.gd.remap","s":43,"k":"Code and binaries"},{"p":"index.pck/entities/player.gd.remap","s":42,"k":"Code and binaries"},{"p":"index.pck/entities/potion.gd.remap","s":42,"k":"Code and binaries"},{"p":"index.pck/entities/slime.gd.remap","s":41,"k":"Code and binaries"},{"p":"index.pck/entities/torch.gd.remap","s":41,"k":"Code and binaries"},{"p":"index.pck/entities/weapon.gd.remap","s":42,"k":"Code and binaries"},{"p":"index.pck/lib/globals.gd.remap","s":38,"k":"Code and binaries"},{"p":"index.pck/lib/level-gen-zone.gd.remap","s":45,"k":"Code and binaries"},{"p":"index.pck/assets/icon.png","s":6183,"k":"Textures"},{"p":"index.pck/assets/splash/boot.png","s":420808,"k":"Textures"},{"p":"index.pck/project.binary","s":8637,"k":"Other"},{"p":"index.pck/[pack directory and padding]","s":17431,"k":"Other"},{"p":"index.png","s":419184,"k":"Textures"},{"p":"index.wasm","s":13050925,"k":"Code and binaries"}],"dups":null,"extra":null,"warnings":null,"checks":null,"diff":{"base":"super-dungeon-delve 1.0.0","old":34161516,"new":29374376,"changes":[{"path":"index.wasm","status":"changed","old":17841247,"new":13050925},{"path":"index.pck/project.binary","status":"changed","old":7738,"new":8637},{"path":"index.pck/core/pause-menu.gdc","status":"changed","old":1893,"new":2626},{"path":"index.pck/entities/player.tscn","status":"changed","old":3417,"new":3905},{"path":"index.pck/core/start-menu.gdc","status":"changed","old":1455,"new":1823},{"path":"index.pck/entities/monster.tscn","status":"changed","old":4617,"new":4976},{"path":"index.pck/core/main.gdc","status":"changed","old":4162,"new":4421},{"path":"index.js","status":"changed","old":333228,"new":332986},{"path":"index.pck/resources/theme.tres","status":"changed","old":6737440,"new":6737664},{"path":"index.pck/core/map.gdc","status":"changed","old":6297,"new":6506},{"path":"index.pck/entities/player.gdc","status":"changed","old":7229,"new":7059},{"path":"index.pck/entities/monster.gdc","status":"changed","old":2930,"new":2800},{"path":"index.pck/core/main.tscn","status":"changed","old":6052,"new":6178},{"path":"index.pck/entities/bone.gdc","status":"changed","old":966,"new":889},{"path":"index.pck/lib/level-gen-zone.gdc","status":"changed","old":2991,"new":3052},{"path":"index.pck/core/start-menu.tscn","status":"changed","old":3675,"new":3734},{"path":"index.pck/entities/bone.tscn","status":"changed","old":1163,"new":1123},{"path":"index.pck/core/game-over.tscn","status":"changed","old":1823,"new":1788},{"path":"index.pck/.import/title.wav-01bfab1a13469a53d2678f216bb06949.sample","status":"changed","old":2646153,"new":2646177},{"path":"index.pck/[pack directory and padding]","status":"changed","old":17407,"new":17431},{"path":"index.pck/entities/chest.tscn","status":"changed","old":2425,"new":2449},{"path":"index.pck/resources/font.tres","status":"changed","old":283,"new":303},{"path":"index.pck/assets/music/title.wav.import","status":"changed","old":411,"new":410}],"updateLow":18462347,"updateHigh":25802379,"updates":[{"path":"index.wasm","size":13050925,"low":13050925,"high":13050925},{"path":"index.pck","size":15564196,"low":5078436,"high":12418468},{"path":"index.js","size":332986,"low":332986,"high":332986}]},"unity":null,"unityCat":null,"unityTotal":0}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const KINDS = ["Textures", "Audio", "Scenes and models", "Code and binaries", "Video", "Fonts", "Engine data files", "Other"];
+const STATES = { grew: ["Bigger or new", "--up"], shrank: ["Smaller", "--down"], edit: ["Edited, size within 1%", "--edit"], same: ["Unchanged", "--same"] };
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k != null));
+  return e;
+}
+function size(n) {
+  const sign = n < 0 ? "-" : "";
+  n = Math.abs(n);
+  if (n < 1024) return sign + n + " B";
+  let i = -1;
+  while (n >= 1024 && i < 3) { n /= 1024; i++; }
+  return sign + n.toFixed(n >= 100 ? 0 : 1) + " " + ["KB", "MB", "GB", "TB"][i];
+}
+const signed = n => (n > 0 ? "+" : "") + size(n);
+const pct = (a, b) => b ? (100 * a / b).toFixed(1) + "%" : "n/a";
+const count = (n, one) => n.toLocaleString("en") + " " + one + (n === 1 ? "" : "s");
+
+// ---- Data for the map -------------------------------------------------------
+
+function tree(rows, changes) {
+  const was = new Map((changes || []).map(c => [c.path, c]));
+  const root = { name: "", path: "", size: 0, kids: new Map(), up: null };
+  for (const r of rows) {
+    const parts = r.p.split("/");
+    let at = root;
+    at.size += r.s;
+    parts.forEach((name, i) => {
+      let k = at.kids.get(name);
+      if (!k) {
+        k = { name, path: parts.slice(0, i + 1).join("/"), size: 0, kids: null, up: at };
+        at.kids.set(name, k);
+      }
+      if (i < parts.length - 1) k.kids ||= new Map();
+      else {
+        k.kind = r.k; k.enc = r.e;
+        const c = was.get(r.p);
+        k.change = c;
+        // Under 1% counts as an edit, or one new byte would paint a huge box red.
+        const d = c ? c.new - c.old : 0;
+        k.state = !c || c.status === "moved" ? "same" : Math.abs(d) * 100 < c.old ? "edit" : d > 0 ? "grew" : d < 0 ? "shrank" : "edit";
+      }
+      k.size += r.s;
+      if (i < parts.length - 1) at = k;
+    });
+  }
+  (function finish(n) {
+    if (!n.kids) return 1;
+    n.list = [...n.kids.values()];
+    n.files = n.list.reduce((s, k) => s + finish(k), 0);
+    n.list.sort((a, b) => b.size - a.size || (a.name < b.name ? -1 : 1));
+    return n.files;
+  })(root);
+  return root;
+}
+const views = [];
+if (D.items) views.push({ key: "files", label: "Files", root: tree(D.items, D.diff && D.diff.changes), total: D.total, diff: !!D.diff });
+if (D.unity) views.push({ key: "unity", label: "Unity assets", root: tree(D.unity, D.diff && D.diff.unity), total: D.unityTotal, diff: !!(D.diff && D.diff.unity) });
+let view = views[0], here = view.root, colour = "kind", only = null, query = "", tab = null;
+
+// A folder that only holds one folder is skipped over.
+function dive(n) {
+  while (n.list && n.list.length === 1 && n.list[0].list) n = n.list[0];
+  return n;
+}
+
+// ---- Map --------------------------------------------------------------------
+
+const canvas = $("map"), ctx = canvas.getContext("2d");
+let boxes = [], css = {};
+
+function readColours() {
+  const s = getComputedStyle(document.documentElement);
+  for (const v of ["--surface", "--ink", "--ink2", "--frame", "--same", "--up", "--down", "--edit", ...KINDS.map((_, i) => "--k" + i)])
+    css[v] = s.getPropertyValue(v).trim();
+}
+function fill(n) {
+  return css[colour === "kind" ? "--k" + Math.max(0, KINDS.indexOf(n.kind)) : STATES[n.state][1]];
+}
+function inkOn(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  const l = .2126 * r + .7152 * g + .0722 * b;
+  return 1.05 / (l + .05) > (l + .05) / .0557 ? "#ffffff" : "#191919";
+}
+function shown(n) {
+  if (only && (colour === "kind" ? n.kind : n.state) !== only) return false;
+  return !query || n.path.toLowerCase().includes(query);
+}
+
+// Squarified treemap (Bruls, Huizing and van Wijk).
+function squarify(list, x, y, w, h, put) {
+  let left = list.reduce((s, n) => s + n.size, 0), i = 0;
+  while (i < list.length && left > 0 && w > 0 && h > 0) {
+    const short = Math.min(w, h), scale = w * h / left;
+    let sum = 0, worst = Infinity, j = i;
+    for (; j < list.length; j++) {
+      const s = sum + list[j].size, side = s * scale / short;
+      const big = list[i].size * scale / side, small = list[j].size * scale / side;
+      const bad = Math.max(big / side, side / big, small / side, side / small);
+      if (j > i && bad > worst) break;
+      sum = s; worst = bad;
+    }
+    const side = Math.min(sum * scale / short, Math.max(w, h));
+    let at = 0;
+    for (; i < j; i++) {
+      const len = short * list[i].size / sum;
+      if (w >= h) put(list[i], x, y + at, side, len); else put(list[i], x + at, y, len, side);
+      at += len;
+    }
+    if (w >= h) { x += side; w -= side; } else { y += side; h -= side; }
+    left -= sum;
+  }
+}
+// Godot adds the MD5 of the source path to imported files.
+const short = name => name.replace(/-[0-9a-f]{32}(?=\.)/, "");
+function clip(text, w) {
+  if (ctx.measureText(text).width <= w) return text;
+  let lo = 0, hi = text.length;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; ctx.measureText(text.slice(0, m) + "…").width <= w ? lo = m : hi = m - 1; }
+  return lo > 2 ? text.slice(0, lo) + "…" : "";
+}
+function draw() {
+  const W = canvas.clientWidth, H = canvas.clientHeight, dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = css["--surface"]; ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = "middle";
+  const font = getComputedStyle(document.body).fontFamily;
+  boxes = [];
+  const put = depth => (n, x, y, w, h) => {
+    if (w < .6 || h < .6) return;
+    const gap = Math.min(1, w / 6, h / 6);
+    const X = x + gap, Y = y + gap, ww = w - 2 * gap, hh = h - 2 * gap;
+    boxes.push({ n, x, y, w, h });
+    if (n.list) {
+      let d = n, label = n.name;
+      while (d.list.length === 1 && d.list[0].list) { d = d.list[0]; label += "/" + d.name; }
+      if (w > 56 && h > 44) {
+        ctx.fillStyle = css["--frame"]; ctx.fillRect(X, Y, ww, hh);
+        ctx.font = "600 12px " + font; ctx.fillStyle = css["--ink"];
+        const right = size(n.size), rw = ctx.measureText(right).width;
+        const text = clip(label, ww - 10 - (ww > 150 ? rw + 10 : 0));
+        ctx.fillText(text, X + 5, Y + 10);
+        if (ww > 150) { ctx.font = "12px " + font; ctx.fillStyle = css["--ink2"]; ctx.fillText(right, X + ww - 5 - rw, Y + 10); }
+        squarify(d.list, X + 2, Y + 20, ww - 4, hh - 22, put(depth + 1));
+      } else if (w * h > 12) squarify(d.list, x, y, w, h, put(depth + 1));
+      else { let k = d; while (k.list) k = k.list[0]; ctx.fillStyle = fill(k); ctx.fillRect(X, Y, ww, hh); }
+      return;
+    }
+    const c = fill(n);
+    ctx.globalAlpha = shown(n) ? 1 : .13;
+    ctx.fillStyle = c; ctx.fillRect(X, Y, ww, hh);
+    if (ww > 44 && hh > 17 && shown(n)) {
+      ctx.fillStyle = inkOn(c); ctx.font = "12px " + font;
+      const two = hh > 34;
+      ctx.fillText(clip(short(n.name), ww - 10), X + 5, Y + (two ? 12 : hh / 2));
+      if (two) ctx.fillText(clip(size(n.size), ww - 10), X + 5, Y + 27);
+    }
+    ctx.globalAlpha = 1;
+  };
+  if (here.list) squarify(here.list, 0, 0, W, H, put(0));
+}
+function hit(ev) {
+  const r = canvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  for (let i = boxes.length - 1; i >= 0; i--) {
+    const b = boxes[i];
+    if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return b.n;
+  }
+  return null;
+}
+function changeText(c) {
+  if (!c) return "";
+  if (c.status === "added") return "New in this build";
+  if (c.status === "moved") return "Moved from " + c.from;
+  if (c.old === c.new) return "Changed, same size";
+  return signed(c.new - c.old) + ", was " + size(c.old);
+}
+canvas.addEventListener("pointermove", ev => {
+  const n = hit(ev), tip = $("tip");
+  if (!n) { tip.hidden = true; return; }
+  const lines = [el("b", {}, size(n.size) + "  "), el("span", {}, pct(n.size, view.total) + " of the total"), el("div", {}, n.path)];
+  if (n.list) lines.push(el("span", {}, count(n.files, "file")));
+  else {
+    lines.push(el("span", {}, n.kind + (n.enc ? ", encrypted" : "")));
+    if (view.diff) lines.push(el("div", {}, changeText(n.change) || "Unchanged"));
+  }
+  tip.replaceChildren(...lines);
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(4, Math.min(ev.clientX + 14, innerWidth - w - 8)) + "px";
+  tip.style.top = (ev.clientY + 18 + h > innerHeight ? Math.max(4, ev.clientY - h - 12) : ev.clientY + 18) + "px";
+});
+canvas.addEventListener("pointerleave", () => $("tip").hidden = true);
+canvas.addEventListener("click", ev => {
+  let n = hit(ev);
+  while (n && n.up !== here && n.up) n = n.up;
+  if (n && n.list) go(n);
+});
+addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && ev.target !== $("find") && here.up) go(here.up, true);
+});
+function go(n, up) {
+  // On the way up, step over the folders that the way down stepped over.
+  while (up && n.up && n.list.length === 1) n = n.up;
+  here = up ? n : dive(n);
+  $("tip").hidden = true;
+  refresh();
+}
+
+// ---- Controls ---------------------------------------------------------------
+
+function crumbs() {
+  const chain = [];
+  for (let n = here; n; n = n.up) chain.unshift(n);
+  const out = [];
+  chain.forEach((n, i) => {
+    const text = n.up ? n.name : D.name;
+    if (i) out.push(" / ");
+    out.push(i === chain.length - 1 ? el("strong", {}, text) : el("button", { type: "button", onclick: () => go(n, true) }, text));
+  });
+  $("crumbs").replaceChildren(...out, "  " + size(here.size));
+}
+function segment(id, options, value, set) {
+  $(id).hidden = options.length < 2;
+  $(id).replaceChildren(...options.map(([k, label]) =>
+    el("button", { type: "button", "aria-pressed": String(k === value), onclick: () => set(k) }, label)));
+}
+function controls() {
+  segment("source", views.map(v => [v.key, v.label]), view.key, k => {
+    view = views.find(v => v.key === k); here = view.root; only = null;
+    if (!view.diff) colour = "kind";
+    refresh();
+  });
+  segment("colour", view.diff ? [["kind", "Type"], ["change", "Change"]] : [["kind", "Type"]], colour, k => { colour = k; only = null; refresh(); });
+}
+function legend() {
+  const sum = new Map();
+  (function add(n) {
+    if (n.list) return n.list.forEach(add);
+    const k = colour === "kind" ? n.kind : n.state;
+    sum.set(k, (sum.get(k) || 0) + n.size);
+  })(here);
+  const keys = colour === "kind" ? KINDS.map((k, i) => [k, k, "--k" + i]) : Object.entries(STATES).map(([k, v]) => [k, ...v]);
+  $("legend").replaceChildren(...keys.filter(([k]) => sum.get(k)).map(([k, label, c]) =>
+    el("button", { type: "button", title: "Show only these", "aria-pressed": String(only === k), onclick: () => { only = only === k ? null : k; legend(); draw(); } },
+      el("i", { style: "background:var(" + c + ")" }), label, el("em", {}, size(sum.get(k))))));
+}
+
+// ---- Tables -----------------------------------------------------------------
+
+function table(heads, rows, empty) {
+  const step = 100, body = el("tbody"), box = el("div", { className: "scroll" });
+  if (!rows.length) return el("p", {}, empty);
+  let at = 0;
+  const more = el("button", { type: "button", className: "more" });
+  const add = () => {
+    for (const r of rows.slice(at, at + step))
+      body.append(el("tr", {}, ...r().map((c, i) => el("td", { className: heads[i][1] || "" }, ...[].concat(c)))));
+    at += step;
+    more.hidden = at >= rows.length;
+    more.textContent = "Show more (" + (rows.length - at).toLocaleString("en") + " left)";
+  };
+  more.onclick = add;
+  add();
+  box.append(el("table", {}, el("thead", {}, el("tr", {}, ...heads.map(([h, c]) => el("th", { className: c || "", scope: "col" }, h)))), body));
+  return el("div", {}, box, more);
+}
+const matches = p => !query || p.toLowerCase().includes(query);
+function leaves(n, out = []) {
+  if (n.list) n.list.forEach(k => leaves(k, out)); else out.push(n);
+  return out;
+}
+const tabs = {
+  contents: {
+    label: () => "Contents", on: () => true,
+    body: () => {
+      const list = query ? leaves(here).filter(n => matches(n.path)).sort((a, b) => b.size - a.size) : here.list || [];
+      return [table([["Name", "p"], ["Size", "n"], ["Share", "n"], ["Files", "n"]], list.map(n => () => [
+        n.list ? el("button", { type: "button", onclick: () => go(n) }, n.name + "/") : query ? n.path : n.name,
+        size(n.size), pct(n.size, here.size), n.list ? n.files.toLocaleString("en") : ""]), "No file matches.")];
+    }
+  },
+  largest: {
+    label: () => "Largest files", on: () => true,
+    body: () => [table([["File", "p"], ["Type"], ["Size", "n"], ["Share", "n"]],
+      leaves(view.root).filter(n => matches(n.path)).sort((a, b) => b.size - a.size).slice(0, 1000)
+        .map(n => () => [n.path, n.kind, size(n.size), pct(n.size, view.total)]), "No file matches.")]
+  },
+  changes: {
+    label: () => "Changes (" + changes().length + ")", on: () => view.diff,
+    body: () => [table([["File", "p"], ["Before", "n"], ["After", "n"], ["Change", "n"]],
+      changes().filter(c => matches(c.path)).map(c => () => [
+        c.status === "moved" ? [c.path, el("br"), el("small", {}, "moved from " + c.from)] : c.path,
+        c.status === "added" ? "new" : size(c.old), c.status === "removed" ? "removed" : size(c.new),
+        c.status === "moved" ? "moved" : c.old === c.new ? "new content" : signed(c.new - c.old)]), "Nothing changed.")]
+  },
+  update: {
+    label: () => "Update estimate", on: () => view.key === "files" && D.diff && D.files > 0,
+    body: () => [
+      el("p", {}, "Steam cuts files into chunks of about 1 MB and sends the chunks that the old build does not have. Valve does not publish how it looks for matching chunks, so there are two figures. The low one finds old chunks at any position in a file. The high one only finds them at multiples of 1 MB. Both are before Steam's compression, and neither is Steam's own number."),
+      table([["File on disk", "p"], ["Size", "n"], ["Low", "n"], ["High", "n"]],
+        (D.diff.updates || []).map(u => () => [u.path, size(u.size), size(u.low), size(u.high)]), "No file needs an update.")]
+  },
+  dups: {
+    label: () => "Duplicates (" + (D.dups || []).length + ")", on: () => view.key === "files" && !!D.dups,
+    body: () => [el("p", {}, "Files with exactly the same content. Some copies may be there on purpose."),
+      table([["Copies", "p"], ["Each", "n"], ["Extra", "n"]], D.dups.filter(g => g.paths.some(matches)).map(g => () => [
+        g.paths.slice(0, 20).flatMap((p, i) => i ? [el("br"), p] : [p]).concat(g.paths.length > 20 ? [el("br"), el("small", {}, "and " + (g.paths.length - 20) + " more")] : []),
+        size(g.size), size(g.waste)]), "No file matches.")]
+  },
+  extra: {
+    label: () => "Meant for players? (" + (D.extra || []).length + ")", on: () => view.key === "files" && !!D.extra,
+    body: () => [el("p", {}, "Judged by name alone. Have a look before you delete anything."),
+      table([["File", "p"], ["Why it is listed"], ["Size", "n"]], D.extra.filter(x => matches(x.p)).map(x => () => [x.p, x.why, size(x.s)]), "No file matches.")]
+  },
+  categories: {
+    label: () => "Unity categories", on: () => view.key === "unity" && !!D.unityCat,
+    body: () => [table([["Category", "p"], ["Uncompressed", "n"]], [...D.unityCat].sort((a, b) => b.size - a.size).map(c => () => [c.name, size(c.size)]), "")]
+  }
+};
+const changes = () => (view.key === "files" ? D.diff.changes : D.diff.unity) || [];
+function panel() {
+  const open = Object.keys(tabs).filter(k => tabs[k].on());
+  if (!open.includes(tab)) tab = open.includes("changes") ? "changes" : "contents";
+  $("tabs").replaceChildren(...open.map(k => el("button", { type: "button", role: "tab", "aria-selected": String(k === tab), onclick: () => { tab = k; panel(); } }, tabs[k].label())));
+  $("panel").replaceChildren(...tabs[tab].body());
+}
+
+// ---- Page -------------------------------------------------------------------
+
+function head() {
+  $("name").textContent = D.name;
+  $("sub").textContent = [D.engine, D.files ? count(D.files, "file") + " on disk" : "", D.diff ? "compared with " + D.diff.base : ""].filter(Boolean).join(" · ");
+  const stat = (t, v, note) => el("div", {}, el("dt", {}, t), el("dd", {}, v, note ? el("small", {}, note) : null));
+  const out = [];
+  if (D.files) out.push(stat("Size on disk", size(D.total)));
+  if (D.files && D.diff) {
+    const d = D.diff.new - D.diff.old;
+    out.push(stat("Change", signed(d), pct(d, D.diff.old) + ", was " + size(D.diff.old)));
+    const lo = size(D.diff.updateLow), hi = size(D.diff.updateHigh);
+    out.push(stat("Estimated Steam-style update", lo === hi ? hi : lo + " to " + hi, "An estimate before compression, not Steam's own number"));
+  }
+  if (D.dups) out.push(stat("Extra copies", size(D.dups.reduce((s, g) => s + g.waste, 0)), count(D.dups.length, "group") + " of identical files"));
+  if (D.unity) out.push(stat("Unity assets", size(D.unityTotal), "From the editor log. Uncompressed and rounded, so it does not add up to the size on disk"));
+  $("stats").replaceChildren(...out);
+  $("notes").replaceChildren(
+    ...(D.checks || []).map(c => el("li", {}, el("strong", { className: c.ok ? "good" : "bad" }, c.ok ? "✓ Within limit: " : "✗ Over limit: "), c.name + " " + size(c.actual) + ", limit " + size(c.limit))),
+    ...(D.warnings || []).map(w => el("li", {}, "Note: " + w)));
+  $("foot").textContent = "Made with " + D.tool + ". 1 KB is 1024 bytes.";
+}
+function refresh() { crumbs(); controls(); legend(); panel(); draw(); }
+$("find").addEventListener("input", ev => { query = ev.target.value.trim().toLowerCase(); panel(); draw(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColours(); draw(); });
+readColours(); head(); refresh();
+new ResizeObserver(draw).observe(canvas);
+</script>
+</body>
+</html>
