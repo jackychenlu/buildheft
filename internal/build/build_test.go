@@ -82,7 +82,7 @@ func TestSharedBytesInPack(t *testing.T) {
 		{Path: "b.png", Offset: 250, Size: 100},
 		{Path: "gone.png", Removal: true},
 	}}
-	items, err := packItems(bytes.NewReader(data), "x.pck", int64(len(data)), p)
+	items, err := packRegions(bytes.NewReader(data), "x.pck", int64(len(data)), p)
 	if err != nil {
 		t.Fatal(err)
 	}

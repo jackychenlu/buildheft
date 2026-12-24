@@ -40,6 +40,7 @@ type row struct {
 	Size int64  `json:"s"`
 	Kind string `json:"k"`
 	Enc  bool   `json:"e,omitempty"`
+	Full int64  `json:"u,omitempty"` // size after unpacking
 }
 
 // HTML writes one self-contained page. It loads nothing from the network.
@@ -55,6 +56,7 @@ func HTML(w io.Writer, r Result) error {
 		Tool     string           `json:"tool"`
 		Engine   string           `json:"engine"`
 		Total    int64            `json:"total"`
+		Unpacked int64            `json:"unpacked,omitempty"`
 		Files    int              `json:"files"`
 		Items    []row            `json:"items"`
 		Dups     []build.Group    `json:"dups"`
@@ -66,11 +68,11 @@ func HTML(w io.Writer, r Result) error {
 		UnityCat []map[string]any `json:"unityCat"`
 		UnityAll int64            `json:"unityTotal"`
 	}{
-		Name: s.Name, Tool: r.Tool, Engine: s.Engine, Total: s.Total, Files: len(s.Files),
+		Name: s.Name, Tool: r.Tool, Engine: s.Engine, Total: s.Total, Unpacked: s.Unpacked(), Files: len(s.Files),
 		Dups: s.Duplicates(), Warnings: s.Warnings, Checks: r.Checks, Diff: r.Diff,
 	}
 	for _, it := range s.Items {
-		data.Items = append(data.Items, row{it.Path, it.Size, it.Kind, it.Encrypted})
+		data.Items = append(data.Items, row{it.Path, it.Size, it.Kind, it.Encrypted, it.Unpacked})
 	}
 	for _, it := range s.Leftovers() {
 		data.Extra = append(data.Extra, note{it.Path, it.Size, it.Leftover})
@@ -166,6 +168,9 @@ func Text(w io.Writer, r Result) {
 	fmt.Fprintln(w)
 	if len(s.Files) > 0 {
 		fmt.Fprintf(w, "\n  Size        %s in %d files\n", build.FormatSize(s.Total), len(s.Files))
+		if s.Archive {
+			fmt.Fprintf(w, "  Unpacked    %s\n", build.FormatSize(s.Unpacked()))
+		}
 	}
 	if s.Unity != nil {
 		fmt.Fprintf(w, "\n  Unity log   %s of assets, uncompressed, %d listed\n", build.FormatSize(s.Unity.UserAssets), len(s.Unity.Assets))
@@ -239,6 +244,9 @@ func code(s string) string {
 func Markdown(w io.Writer, r Result) {
 	s := r.Build
 	fmt.Fprintf(w, "### Build size: %s\n\n", build.FormatSize(s.Total))
+	if s.Archive {
+		fmt.Fprintf(w, "%s after unpacking. The sizes below are inside the archive.\n\n", build.FormatSize(s.Unpacked()))
+	}
 	for _, c := range r.Checks {
 		mark := "✅"
 		if !c.OK {

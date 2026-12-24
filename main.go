@@ -24,7 +24,8 @@ Usage:
   buildheft [options] <build>
   buildheft [options] --base <older build> <build>
 
-<build> is a folder, a single file such as game.pck, or a Unity Editor.log.
+<build> is a folder, an archive such as game.zip or game.apk, a single file
+such as game.pck, or a Unity Editor.log.
 <older build> can also be a snapshot saved earlier with --json.
 
 Options:

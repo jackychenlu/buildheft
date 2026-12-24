@@ -4,7 +4,6 @@ package build
 import (
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -33,11 +32,13 @@ type File struct {
 }
 
 // Item is one box in the picture: a file on disk, or a part of a pack.
-// The sizes of all items add up to the size of the build.
+// The sizes of all items add up to the size of the build. In an archive, Size is
+// what the item takes there and Unpacked what it takes once installed.
 type Item struct {
 	Path      string `json:"path"`
 	Size      int64  `json:"size"`
 	Kind      string `json:"kind"`
+	Unpacked  int64  `json:"unpacked,omitempty"`
 	ID        string `json:"id,omitempty"` // empty when the content can't be compared
 	Leftover  string `json:"leftover,omitempty"`
 	Encrypted bool   `json:"encrypted,omitempty"`
@@ -61,13 +62,15 @@ type Snapshot struct {
 	Name     string           `json:"name"`
 	Engine   string           `json:"engine"`
 	Total    int64            `json:"total"`
+	Archive  bool             `json:"archive,omitempty"` // the build is one archive, Files are the files in it
 	Files    []File           `json:"files"`
 	Items    []Item           `json:"items"`
 	Packs    []PackInfo       `json:"packs,omitempty"`
 	Unity    *unitylog.Report `json:"unity,omitempty"`
 	Warnings []string         `json:"warnings,omitempty"`
 
-	root string // where the files are, empty for a loaded snapshot
+	root string                                   // where the files are, empty for a loaded snapshot
+	open map[string]func() (io.ReadCloser, error) // for the files of an archive
 }
 
 // Group is a set of items with the same content.
@@ -135,7 +138,7 @@ func LoadUnityLog(p string) (*unitylog.Report, error) {
 type scanned struct {
 	file  File
 	items []Item
-	pack  *PackInfo
+	packs []PackInfo
 	warn  []string
 	err   error
 }
@@ -147,6 +150,14 @@ func scan(abs string, st fs.FileInfo, skip []string) (*Snapshot, error) {
 		if a, err := filepath.Abs(p); err == nil && p != "" {
 			skipped[a] = true
 		}
+	}
+
+	if !st.IsDir() && isArchive(abs) {
+		if err := scanArchive(s, abs, st.Size()); err != nil {
+			return nil, err
+		}
+		s.Engine = engine(s)
+		return s, nil
 	}
 
 	var rels []string
@@ -183,16 +194,18 @@ func scan(abs string, st fs.FileInfo, skip []string) (*Snapshot, error) {
 		if r.err != nil {
 			return nil, r.err
 		}
-		s.Files = append(s.Files, r.file)
-		s.Items = append(s.Items, r.items...)
+		s.add(r)
 		s.Total += r.file.Size
-		s.Warnings = append(s.Warnings, r.warn...)
-		if r.pack != nil {
-			s.Packs = append(s.Packs, *r.pack)
-		}
 	}
 	s.Engine = engine(s)
 	return s, nil
+}
+
+func (s *Snapshot) add(r scanned) {
+	s.Files = append(s.Files, r.file)
+	s.Items = append(s.Items, r.items...)
+	s.Warnings = append(s.Warnings, r.warn...)
+	s.Packs = append(s.Packs, r.packs...)
 }
 
 // each runs f for 0..n-1 on a few workers.
@@ -229,38 +242,25 @@ func scanFile(root, rel string) (out scanned) {
 		return
 	}
 	out.file = File{Path: rel, Size: n, ID: id, Chunks: sums}
-	whole := []Item{{Path: rel, Size: n, Kind: KindOf(rel), ID: id, Leftover: leftover(rel)}}
+	out.items = []Item{{Path: rel, Size: n, Kind: KindOf(rel), ID: id, Leftover: leftover(rel)}}
 
-	p, err := pck.Find(f, n)
-	if err != nil {
-		if !errors.Is(err, pck.ErrNotPack) {
-			out.warn = append(out.warn, fmt.Sprintf("%s: could not list this Godot pack: %v", rel, err))
-		}
-		out.items = whole
-		return
-	}
-	out.pack = &PackInfo{Path: rel, Format: p.Format, Engine: p.Engine, Files: p.DeclaredFiles, Encrypted: p.DirEncrypted}
-	switch {
-	case p.DirEncrypted:
-		out.warn = append(out.warn, fmt.Sprintf("%s: the file list is encrypted, so the pack is shown as one box", rel))
-		out.items = whole
-		return
-	case p.Sparse:
-		out.warn = append(out.warn, fmt.Sprintf("%s: a sparse pack, its files are stored next to it", rel))
-		out.items = whole
-		return
-	}
-	items, err := packItems(f, rel, n, p)
+	regions, packs, warn, err := inside(f, rel, n, 0)
 	if err != nil {
 		out.err = fmt.Errorf("%s: %w", rel, err)
 		return
 	}
-	out.items = items
+	out.packs, out.warn = packs, warn
+	if regions != nil {
+		out.items = out.items[:0]
+		for _, x := range regions {
+			out.items = append(out.items, x.Item)
+		}
+	}
 	return
 }
 
-// packItems splits a file that holds a pack into boxes that add up to its size.
-func packItems(f io.ReaderAt, rel string, size int64, p *pck.Pack) ([]Item, error) {
+// packRegions splits a file that holds a pack into boxes that add up to its size.
+func packRegions(f io.ReaderAt, rel string, size int64, p *pck.Pack) ([]region, error) {
 	entries := make([]pck.Entry, 0, len(p.Entries))
 	for _, e := range p.Entries {
 		if !e.Removal {
@@ -269,14 +269,15 @@ func packItems(f io.ReaderAt, rel string, size int64, p *pck.Pack) ([]Item, erro
 	}
 	sort.SliceStable(entries, func(i, j int) bool { return entries[i].Offset < entries[j].Offset })
 
-	var items []Item
+	var items []region
 	var used, covered int64
 	for _, e := range entries {
 		full := rel + "/" + e.Path
 		it := Item{Path: full, Kind: KindOf(e.Path), Leftover: leftover(e.Path), Encrypted: e.Encrypted}
 		// Two entries may point at the same bytes. Count those bytes once.
 		end := e.Offset + e.Size
-		if from := max(e.Offset, covered); end > from {
+		from := max(e.Offset, covered)
+		if end > from {
 			it.Size = end - from
 			covered = end
 		}
@@ -298,13 +299,13 @@ func packItems(f io.ReaderAt, rel string, size int64, p *pck.Pack) ([]Item, erro
 			}
 			it.ID = id
 		}
-		items = append(items, it)
+		items = append(items, region{it, from, from + it.Size})
 	}
 	if p.Start > 0 {
-		items = append(items, Item{Path: rel + "/[executable]", Size: p.Start, Kind: Code})
+		items = append(items, region{Item{Path: rel + "/[executable]", Size: p.Start, Kind: Code}, 0, p.Start})
 	}
 	if rest := size - p.Start - used; rest > 0 {
-		items = append(items, Item{Path: rel + "/[pack directory and padding]", Size: rest, Kind: Other, Overhead: true})
+		items = append(items, region{Item: Item{Path: rel + "/[pack directory and padding]", Size: rest, Kind: Other, Overhead: true}})
 	}
 	return items, nil
 }
@@ -313,16 +314,30 @@ func engine(s *Snapshot) string {
 	if len(s.Packs) > 0 {
 		return "Godot " + s.Packs[0].Engine
 	}
-	for _, f := range s.Files {
-		base := strings.ToLower(path.Base(f.Path))
+	for _, it := range s.Items {
+		base := strings.ToLower(path.Base(it.Path))
 		switch {
-		case base == "globalgamemanagers", base == "data.unity3d", base == "unityplayer.dll", base == "unityplayer.so":
+		case base == "globalgamemanagers", base == "data.unity3d", base == "unityplayer.dll", base == "unityplayer.so", base == "libunity.so":
 			return "Unity"
-		case strings.Contains(strings.ToLower(f.Path), "content/paks/") && strings.HasSuffix(base, ".pak"):
+		case strings.Contains(strings.ToLower(it.Path), "content/paks/") && strings.HasSuffix(base, ".pak"), base == "libunreal.so", base == "libue4.so":
 			return "Unreal"
+		case base == "libgodot_android.so":
+			return "Godot"
 		}
 	}
 	return ""
+}
+
+// Unpacked is the size of a build that comes as an archive once it is unpacked,
+// and 0 for any other build.
+func (s *Snapshot) Unpacked() int64 {
+	var n int64
+	if s.Archive {
+		for _, f := range s.Files {
+			n += f.Size
+		}
+	}
+	return n
 }
 
 // Duplicates returns the groups of identical items, most wasted bytes first.
