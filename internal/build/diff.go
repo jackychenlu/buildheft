@@ -149,8 +149,12 @@ func changes(old, cur []Item, packing bool) []Change {
 		delete(before, it.Path)
 		// Without content to compare on both sides, only a size change shows.
 		different := o.Size != it.Size || (o.ID != "" && it.ID != "" && o.ID != it.ID)
-		if o.ID != "" && o.ID == it.ID && (!packing || (o.Shared || it.Shared) && abs(it.Size-o.Size) <= shareError) {
-			different = false
+		if o.ID != "" && o.ID == it.ID {
+			noise := int64(1 << 10)
+			if o.Shared || it.Shared {
+				noise = shareError
+			}
+			different = packing && abs(it.Size-o.Size) > noise
 		}
 		if different {
 			out = append(out, Change{Path: it.Path, Status: "changed", Old: o.Size, New: it.Size})
