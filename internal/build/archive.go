@@ -251,6 +251,11 @@ func scanMember(r io.ReaderAt, m member, rel string, depth int, chunks bool) (ou
 		return out
 	}
 	out.items = shrink(regions, packed, place)
+	if m.Method == zip.Store {
+		for i := range out.items {
+			out.items[i].Shared = regions[i].Shared // nothing was compressed here
+		}
+	}
 	return out
 }
 
@@ -269,6 +274,9 @@ func holdsPack(f *zip.File) bool {
 	return s == "GDPC" || s == "\x7fELF" || s[:2] == "MZ"
 }
 
+// shareError is how far the size of a shared item can be off.
+const shareError = 64 << 10
+
 // shrink gives every region the bytes that it takes in the compressed file.
 func shrink(regions []region, packed int64, place func(int64) int64) []Item {
 	out := make([]Item, 0, len(regions)+1)
@@ -285,6 +293,7 @@ func shrink(regions []region, packed int64, place func(int64) int64) []Item {
 				it.Unpacked = it.Size
 			}
 			it.Size = size
+			it.Shared = true
 		}
 		used += it.Size
 		out = append(out, it)

@@ -256,6 +256,30 @@ func TestEncryptedAndUnknownMembers(t *testing.T) {
 	}
 }
 
+func TestCompareEncryptedAndRepacked(t *testing.T) {
+	lock := func(b []byte) string {
+		for _, sig := range []string{"PK\x03\x04", "PK\x01\x02"} {
+			b[bytes.Index(b, []byte(sig))+map[string]int{"PK\x03\x04": 6, "PK\x01\x02": 8}[sig]] |= 1
+		}
+		return file(t, "x.zip", b)
+	}
+	v1 := load(t, lock(zipped(t, put{"secret.bin", random(1, 3000), true})))
+	v2 := load(t, lock(zipped(t, put{"secret.bin", random(2, 4000), true})))
+	if d, err := v2.Compare(v1); err != nil || d.High != 4000 {
+		t.Errorf("another encrypted file: %+v, %v", d, err)
+	}
+	text := bytes.Repeat([]byte("hello "), 5000)
+	small := load(t, file(t, "x.zip", zipped(t, put{"a.txt", text, false})))
+	large := load(t, file(t, "x.zip", zipped(t, put{"a.txt", text, true})))
+	d, err := large.Compare(small)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Changes) == 0 || d.Changes[0].Path != "a.txt" || d.Changes[0].New != 30000 || d.High != 0 {
+		t.Errorf("the same file without compression: %+v", d)
+	}
+}
+
 // Every position has to come out between the two ends and in order.
 func TestInflatePositions(t *testing.T) {
 	plain := append(bytes.Repeat([]byte("ab"), 200000), random(1, 300000)...)

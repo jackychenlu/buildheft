@@ -43,6 +43,7 @@ type Item struct {
 	Leftover  string `json:"leftover,omitempty"`
 	Encrypted bool   `json:"encrypted,omitempty"`
 	Overhead  bool   `json:"overhead,omitempty"`
+	Shared    bool   `json:"shared,omitempty"` // Size is a share of a pack that was compressed as a whole
 }
 
 // PackInfo describes a Godot pack found in the build.

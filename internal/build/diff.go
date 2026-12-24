@@ -47,12 +47,12 @@ type Diff struct {
 // disk; old may be a saved snapshot.
 func (s *Snapshot) Compare(old *Snapshot) (*Diff, error) {
 	d := &Diff{Base: old.Name, Old: old.Total, New: s.Total}
-	d.Changes = changes(old.Items, s.Items)
+	d.Changes = changes(old.Items, s.Items, s.Archive == old.Archive)
 	if s.Archive != old.Archive && len(s.Files) > 0 && len(old.Files) > 0 {
 		s.Warnings = append(s.Warnings, "only one of the two builds is an archive, so sizes with and without compression are compared")
 	}
 	if s.Unity != nil && old.Unity != nil {
-		d.Unity = changes(unityItems(old.Unity), unityItems(s.Unity))
+		d.Unity = changes(unityItems(old.Unity), unityItems(s.Unity), true)
 	}
 	if len(s.Files) == 0 || len(old.Files) == 0 {
 		return d, nil
@@ -65,7 +65,9 @@ func (s *Snapshot) Compare(old *Snapshot) (*Diff, error) {
 	same := map[string]bool{}
 	for _, f := range old.Files {
 		idx.Add(f.Chunks)
-		same[f.ID] = true
+		if f.ID != "" { // an encrypted file, which could be anything
+			same[f.ID] = true
+		}
 	}
 	var todo []File
 	for _, f := range s.Files {
@@ -128,7 +130,9 @@ func unityItems(r *unitylog.Report) []Item {
 	return out
 }
 
-func changes(old, cur []Item) []Change {
+// changes compares two lists. With packing, the same content that takes more or
+// less room in the archive than before counts as a change too.
+func changes(old, cur []Item, packing bool) []Change {
 	before := make(map[string]Item, len(old))
 	for _, it := range old {
 		before[it.Path] = it
@@ -143,10 +147,12 @@ func changes(old, cur []Item) []Change {
 			continue
 		}
 		delete(before, it.Path)
-		// Without content to compare on both sides, only a size change shows. The same
-		// content can take a few bytes more or less in another archive.
-		same := o.ID != "" && o.ID == it.ID
-		if !same && (o.Size != it.Size || (o.ID != "" && it.ID != "")) {
+		// Without content to compare on both sides, only a size change shows.
+		different := o.Size != it.Size || (o.ID != "" && it.ID != "" && o.ID != it.ID)
+		if o.ID != "" && o.ID == it.ID && (!packing || (o.Shared || it.Shared) && abs(it.Size-o.Size) <= shareError) {
+			different = false
+		}
+		if different {
 			out = append(out, Change{Path: it.Path, Status: "changed", Old: o.Size, New: it.Size})
 		}
 	}
