@@ -13,6 +13,7 @@ Point it at a build folder and it writes one HTML file with a map of everything 
 ## What it does
 
 - **Looks inside Godot packs.** `.pck` files and executables with an embedded pack are opened up, so you see textures and sounds instead of one big file.
+- **Looks inside downloads.** Give it the `.zip`, `.apk` or `.aab` that players get. Every file shows what it really adds to the download, also the ones in a pack inside the archive.
 - **Lists Unity assets.** Give it the `Editor.log` from your build and it shows the assets that Unity reported.
 - **Compares two builds.** What grew, what is new, what went away, what only moved.
 - **Estimates a Steam-style update.** A one-line script fix can touch many 1 MB chunks. See [how the estimate works](#the-update-estimate).
@@ -38,6 +39,8 @@ buildheft MyGame/                              # writes buildheft.html
 buildheft MyGame-1.1/ --base MyGame-1.0/       # compare two builds
 buildheft MyGame/ --unity-log Editor.log       # add Unity's asset list
 buildheft game.pck                             # a single file works too
+buildheft MyGame-1.1.zip --base MyGame-1.0.zip # so does the archive that you upload
+buildheft game.apk                             # and an Android game
 buildheft MyGame/ --max-size 500MB             # exit code 1 if it is larger
 ```
 
@@ -55,6 +58,14 @@ You don't have to keep old builds around. Save a small snapshot with `--json v1.
 | `--max-update SIZE` | Limit for the high end of the update estimate |
 
 Exit codes are 0 for fine, 1 for over a limit and 2 for an error. 1 KB is 1024 bytes, as in Windows Explorer.
+
+## Archives
+
+A `.zip`, `.apk`, `.aab`, `.apks`, `.xapk`, `.obb`, `.ipa`, `.love` or `.pk3` is read like the folder inside it. The boxes show the compressed size, so they add up to the download, and pointing at one shows its size after unpacking. A pack that was compressed as a whole, as in a zipped web build, is split up too. Its files share the compressed bytes by where they sit in the pack, to within about 40 KB, so ignore small differences between small files there.
+
+The update estimate looks at the unpacked files, because stores and Steam do not send the archive again. Compare an archive with an archive and a folder with a folder, otherwise you compare sizes with and without compression.
+
+An archive in a build folder is opened as well, down to an archive in an archive. To look into a compressed pack or archive, buildheft unpacks it to a temporary file and deletes that afterwards.
 
 ## GitHub Action
 
@@ -117,13 +128,15 @@ Both are before compression. This is an estimate and has not been checked agains
 | Pack inside an executable | Samples made for the tests, not a real export |
 | Encrypted packs | Samples made for the tests, not a real export |
 | Unity `Editor.log` | Real logs from public repositories, old and recent. The log in this repository is made up |
-| Unity and Unreal build folders | Not yet tested with a real build. They are read as ordinary folders |
+| `.zip` | Public downloads of a Godot game tool (Pixelorama 1.2.4 and 1.2.5) and of two Unity games (Daggerfall Unity 1.1.1, YARG 0.14.0) |
+| `.apk` | Pixelorama 1.2.4 and 1.2.5 for Android. The other kinds of archive only with samples made for the tests |
+| Unity and Unreal build folders | Unity only as the two downloads above, Unreal not yet. They are read as ordinary folders |
 
 Things to know:
 
 - Encrypted packs are never decrypted. If the file list is encrypted, the pack is one box.
 - Unity's log gives uncompressed sizes rounded to one decimal, so they don't add up to the size on disk. Addressables and asset bundles are not in that list.
-- `.apk`, `.aab` and `.zip` files are not opened.
+- Archives in other formats, such as `.7z`, `.rar` and `.tar.gz`, are not opened. Encrypted files in an archive are shown, but not compared.
 - Types and "may not be meant for players" are judged by file name.
 
 ## Similar tools

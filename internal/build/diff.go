@@ -2,6 +2,7 @@ package build
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -46,9 +47,12 @@ type Diff struct {
 // disk; old may be a saved snapshot.
 func (s *Snapshot) Compare(old *Snapshot) (*Diff, error) {
 	d := &Diff{Base: old.Name, Old: old.Total, New: s.Total}
-	d.Changes = changes(old.Items, s.Items)
+	d.Changes = changes(old.Items, s.Items, s.Archive == old.Archive)
+	if s.Archive != old.Archive && len(s.Files) > 0 && len(old.Files) > 0 {
+		s.Warnings = append(s.Warnings, "only one of the two builds is an archive, so sizes with and without compression are compared")
+	}
 	if s.Unity != nil && old.Unity != nil {
-		d.Unity = changes(unityItems(old.Unity), unityItems(s.Unity))
+		d.Unity = changes(unityItems(old.Unity), unityItems(s.Unity), true)
 	}
 	if len(s.Files) == 0 || len(old.Files) == 0 {
 		return d, nil
@@ -61,7 +65,9 @@ func (s *Snapshot) Compare(old *Snapshot) (*Diff, error) {
 	same := map[string]bool{}
 	for _, f := range old.Files {
 		idx.Add(f.Chunks)
-		same[f.ID] = true
+		if f.ID != "" { // an encrypted file, which could be anything
+			same[f.ID] = true
+		}
 	}
 	var todo []File
 	for _, f := range s.Files {
@@ -74,7 +80,13 @@ func (s *Snapshot) Compare(old *Snapshot) (*Diff, error) {
 	each(len(todo), func(i int) {
 		f := todo[i]
 		u := FileUpdate{Path: f.Path, Size: f.Size, High: idx.GridNew(f.Chunks)}
-		u.Low, errs[i] = anywhere(idx, filepath.Join(s.root, filepath.FromSlash(f.Path)))
+		if len(f.Chunks) == 0 {
+			// A file in an archive that could not be unpacked. Nothing says that any of it is old.
+			u.Low, u.High = f.Size, f.Size
+			d.Updates[i] = u
+			return
+		}
+		u.Low, errs[i] = s.anywhere(idx, f)
 		u.Low = min(u.Low, u.High)
 		d.Updates[i] = u
 	})
@@ -89,8 +101,14 @@ func (s *Snapshot) Compare(old *Snapshot) (*Diff, error) {
 	return d, nil
 }
 
-func anywhere(idx *chunk.Index, p string) (int64, error) {
-	f, err := os.Open(p)
+func (s *Snapshot) anywhere(idx *chunk.Index, file File) (int64, error) {
+	var f io.ReadCloser
+	var err error
+	if open := s.open[file.Path]; open != nil {
+		f, err = open()
+	} else {
+		f, err = os.Open(filepath.Join(s.root, filepath.FromSlash(file.Path)))
+	}
 	if err != nil {
 		return 0, err
 	}
@@ -112,7 +130,9 @@ func unityItems(r *unitylog.Report) []Item {
 	return out
 }
 
-func changes(old, cur []Item) []Change {
+// changes compares two lists. With packing, the same content that takes more or
+// less room in the archive than before counts as a change too.
+func changes(old, cur []Item, packing bool) []Change {
 	before := make(map[string]Item, len(old))
 	for _, it := range old {
 		before[it.Path] = it
@@ -128,7 +148,15 @@ func changes(old, cur []Item) []Change {
 		}
 		delete(before, it.Path)
 		// Without content to compare on both sides, only a size change shows.
-		if o.Size != it.Size || (o.ID != "" && it.ID != "" && o.ID != it.ID) {
+		different := o.Size != it.Size || (o.ID != "" && it.ID != "" && o.ID != it.ID)
+		if o.ID != "" && o.ID == it.ID {
+			noise := int64(1 << 10)
+			if o.Shared || it.Shared {
+				noise = shareError
+			}
+			different = packing && abs(it.Size-o.Size) > noise
+		}
+		if different {
 			out = append(out, Change{Path: it.Path, Status: "changed", Old: o.Size, New: it.Size})
 		}
 	}

@@ -130,7 +130,7 @@ function tree(rows, changes) {
       }
       if (i < parts.length - 1) k.kids ||= new Map();
       else {
-        k.kind = r.k; k.enc = r.e;
+        k.kind = r.k; k.enc = r.e; k.full = r.u;
         const c = was.get(r.p);
         k.change = c;
         // Under 1% counts as an edit, or one new byte would paint a huge box red.
@@ -279,6 +279,7 @@ canvas.addEventListener("pointermove", ev => {
   if (n.list) lines.push(el("span", {}, count(n.files, "file")));
   else {
     lines.push(el("span", {}, n.kind + (n.enc ? ", encrypted" : "")));
+    if (n.full) lines.push(el("div", {}, size(n.full) + " after unpacking"));
     if (view.diff) lines.push(el("div", {}, changeText(n.change) || "Unchanged"));
   }
   tip.replaceChildren(...lines);
@@ -427,10 +428,11 @@ function panel() {
 
 function head() {
   $("name").textContent = D.name;
-  $("sub").textContent = [D.engine, D.files ? count(D.files, "file") + " on disk" : "", D.diff ? "compared with " + D.diff.base : ""].filter(Boolean).join(" · ");
+  $("sub").textContent = [D.engine, D.files ? count(D.files, "file") + (D.unpacked ? " in the archive" : " on disk") : "", D.diff ? "compared with " + D.diff.base : ""].filter(Boolean).join(" · ");
   const stat = (t, v, note) => el("div", {}, el("dt", {}, t), el("dd", {}, v, note ? el("small", {}, note) : null));
   const out = [];
-  if (D.files) out.push(stat("Size on disk", size(D.total)));
+  if (D.files) out.push(stat(D.unpacked ? "Size of the archive" : "Size on disk", size(D.total)));
+  if (D.unpacked) out.push(stat("After unpacking", size(D.unpacked)));
   if (D.files && D.diff) {
     const d = D.diff.new - D.diff.old;
     out.push(stat("Change", signed(d), pct(d, D.diff.old) + ", was " + size(D.diff.old)));
