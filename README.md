@@ -1,38 +1,65 @@
-# buildheft
+<div align="center">
 
-See what takes up space in a packaged game, and why the next update is so big.
+<h1>buildheft 🏋️</h1>
 
-Point it at a build folder and it writes one HTML file with a map of everything inside. Bigger boxes take more space.
+<p align="center">
+  <img src="https://img.shields.io/badge/reads-Godot%20%C2%B7%20Unity%20%C2%B7%20zip%20%C2%B7%20apk-1f7ae0?style=for-the-badge" alt="reads: Godot · Unity · zip · apk">
+  <img src="https://img.shields.io/badge/report-one%20HTML%20file-f2762e?style=for-the-badge" alt="report: one HTML file">
+  <img src="https://img.shields.io/badge/uploads-nothing-00b894?style=for-the-badge" alt="uploads: nothing">
+  <img src="https://img.shields.io/badge/go-1.23%2B-00add8?style=for-the-badge" alt="go: 1.23+">
+  <img src="https://img.shields.io/badge/license-MIT-30363d?style=for-the-badge" alt="license: MIT">
+</p>
+
+<h3>English | <a href="README.zh-TW.md">繁體中文</a></h3>
+
+See <b>what takes up space</b> in a packaged game, and <b>why the next update is so big</b>.
+
+<br>
 
 ![Map of a small Godot game, with one box per file](docs/map.png)
 
-*Super Dungeon Delve 1.0.1, a Godot 3.1 web build. [The full report](examples/) compares it with 1.0.0.*
+<i>Super Dungeon Delve 1.0.1, a Godot 3.1 web build. Bigger boxes take more space.</i>
 
-[繁體中文說明](README.zh-TW.md)
+</div>
 
-## What it does
+Point it at a build folder and it writes one HTML file with a map of everything inside. It only reads your build. Nothing is uploaded, and the report loads nothing from the network.
 
-- **Looks inside Godot packs.** `.pck` files and executables with an embedded pack are opened up, so you see textures and sounds instead of one big file.
-- **Looks inside downloads.** Give it the `.zip`, `.apk` or `.aab` that players get. Every file shows what it really adds to the download, also the ones in a pack inside the archive.
-- **Lists Unity assets.** Give it the `Editor.log` from your build and it shows the assets that Unity reported.
-- **Compares two builds.** What grew, what is new, what went away, what only moved.
-- **Estimates a Steam-style update.** A one-line script fix can touch many 1 MB chunks. See [how the estimate works](#the-update-estimate).
-- **Finds identical files**, and files that may not be meant for players, such as debug symbols.
-- **Fails a CI run** when a build goes over your size limit.
+## Features 🎯
+
+- [x] **Looks inside Godot packs.** `.pck` files and executables with an embedded pack are opened up, so you see textures and sounds instead of one big file
+- [x] **Looks inside downloads.** Give it the `.zip`, `.apk` or `.aab` that players get. Every file shows what it really adds to the download
+- [x] **Lists Unity assets.** Give it the `Editor.log` from your build and it shows the assets that Unity reported
+- [x] **Compares two builds.** What grew, what is new, what went away, what only moved
+- [x] **Estimates a Steam-style update.** A one-line script fix can touch many 1 MB chunks
+- [x] **Finds identical files**, and files that may not be meant for players, such as debug symbols
+- [x] **Fails a CI run** when a build goes over your size limit
 
 Any other folder works too, Unreal builds included. Unreal's `.pak` and `.ucas` files are shown as single boxes for now.
 
-It only reads your build. Nothing is uploaded, and the report loads nothing from the network.
+## The report 📺
 
-## Install
+![The report: sizes and the update estimate on top, the map in the middle, and tabs for the largest files and the changes](docs/report.png)
 
-You need [Go](https://go.dev/dl/) 1.23 or newer. There are no ready-made downloads yet.
+This one compares version 1.0.1 of the game with 1.0.0. The whole page is in [examples](examples/): download the HTML file and open it to click around.
+
+## Requirements 📦
+
+| You need | For |
+| :-- | :-- |
+| [Go](https://go.dev/dl/) 1.23 or newer | Installing it. There are no ready-made downloads yet |
+| A packaged game | A folder, a single file or an archive |
+| Unity's `Editor.log` | Only for the list of Unity assets |
+
+## Quick start 🚀
 
 ```sh
 go install github.com/jackychenlu/buildheft@latest
+buildheft MyGame/
 ```
 
-## Use
+Then open `buildheft.html`.
+
+## Use 🎮
 
 ```sh
 buildheft MyGame/                              # writes buildheft.html
@@ -59,7 +86,21 @@ You don't have to keep old builds around. Save a small snapshot with `--json v1.
 
 Exit codes are 0 for fine, 1 for over a limit and 2 for an error. 1 KB is 1024 bytes, as in Windows Explorer.
 
-## Archives
+## How it works 🧭
+
+```mermaid
+flowchart LR
+    A["Build folder,<br>file or archive"] --> B["Open what is inside<br>packs, zips, apks"]
+    L["Unity Editor.log"] -.-> C
+    B --> C["List of files<br>with sizes and checksums"]
+    O["Older build<br>or v1.json"] -.-> D
+    C --> D["Compare<br>and estimate the update"]
+    D --> H["buildheft.html"]
+    D --> M["Summary for<br>a pull request"]
+    D --> E["Exit code 1<br>over your limit"]
+```
+
+## Archives 🗜️
 
 A `.zip`, `.apk`, `.aab`, `.apks`, `.xapk`, `.obb`, `.ipa`, `.love` or `.pk3` is read like the folder inside it. The boxes show the compressed size, so they add up to the download, and pointing at one shows its size after unpacking. A pack that was compressed as a whole, as in a zipped web build, is split up too. Its files share the compressed bytes by where they sit in the pack, to within about 40 KB, so ignore small differences between small files there.
 
@@ -67,7 +108,7 @@ The update estimate looks at the unpacked files, because stores and Steam do not
 
 An archive in a build folder is opened as well, down to an archive in an archive. To look into a compressed pack or archive, buildheft unpacks it to a temporary file and deletes that afterwards.
 
-## GitHub Action
+## GitHub Action 🤖
 
 This keeps a snapshot of the main branch and comments on each pull request.
 
@@ -111,7 +152,7 @@ steps:
 
 The first run has nothing to compare with, so it only checks the total size.
 
-## The update estimate
+## The update estimate 📉
 
 Valve [documents](https://partner.steamgames.com/doc/sdk/uploading) that Steam cuts files into chunks of about 1 MB and sends only the chunks that the old build does not have. It does not document how it looks for matching chunks, so buildheft gives a range:
 
@@ -120,7 +161,7 @@ Valve [documents](https://partner.steamgames.com/doc/sdk/uploading) that Steam c
 
 Both are before compression. This is an estimate and has not been checked against real Steam uploads. Steam's own number, shown when you upload a build, is the one to trust.
 
-## What has been tested
+## What has been tested ✅
 
 | Input | Tested with |
 |---|---|
@@ -139,13 +180,21 @@ Things to know:
 - Archives in other formats, such as `.7z`, `.rar` and `.tar.gz`, are not opened. Encrypted files in an archive are shown, but not compared.
 - Types and "may not be meant for players" are judged by file name.
 
-## Similar tools
+## Questions 🤔
 
-- [CAVS](https://github.com/orelvis15/cavs-oss) delivers game updates and analyses packs for Steam-style patching in more depth. It writes Markdown and JSON.
-- [UnityDataTools](https://github.com/Unity-Technologies/UnityDataTools) goes much deeper into Unity's data files.
-- [GodotPCKExplorer](https://github.com/DmitriySalnikov/GodotPCKExplorer) extracts and edits Godot packs.
+### ❓ The sizes differ from my file manager
 
-## Development
+1 KB is 1024 bytes here, as in Windows Explorer. macOS counts 1000. An archive shows compressed sizes, so compare it with the size of the download.
+
+### ❓ My pack is one big box
+
+Then its file list is encrypted, or it is a format that isn't opened, such as Unreal's `.pak`.
+
+### ❓ Steam shows another number for my update
+
+Trust Steam's. The estimate here has not been checked against real uploads.
+
+## Development 🛠️
 
 ```sh
 go test ./...
@@ -156,6 +205,12 @@ To check your own files, set `BUILDHEFT_REAL_PCKS` to a folder of `.pck` files o
 
 The pack reader follows `core/io/file_access_pack.cpp` in the [Godot source](https://github.com/godotengine/godot). No code was copied from it. There are no dependencies outside Go's standard library.
 
-## License
+## Similar tools 🧰
+
+- [CAVS](https://github.com/orelvis15/cavs-oss) delivers game updates and analyses packs for Steam-style patching in more depth. It writes Markdown and JSON.
+- [UnityDataTools](https://github.com/Unity-Technologies/UnityDataTools) goes much deeper into Unity's data files.
+- [GodotPCKExplorer](https://github.com/DmitriySalnikov/GodotPCKExplorer) extracts and edits Godot packs.
+
+## License 📝
 
 MIT. `testdata/godot-4.7` holds a small export from the Godot demo projects under its own MIT license.
