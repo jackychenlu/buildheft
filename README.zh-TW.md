@@ -167,7 +167,7 @@ Valve 的[文件](https://partner.steamgames.com/doc/sdk/uploading)說 Steam 會
 - **壓縮檔：** `.zip` 用 Pixelorama（Godot）、Daggerfall Unity 和 YARG（Unity）的公開下載檔測過，`.apk` 用 Pixelorama 測過，其他種類只用自製樣本。
 - **內嵌在執行檔的封包、加密封包：** 只用自製樣本測過。
 - **Unity `Editor.log`：** 用公開 repo 裡的真實紀錄測過。
-- **Unity 和 Unreal 成品資料夾：** 還沒用真實成品測過，目前當一般資料夾讀取。
+- **Unity 和 Unreal 成品資料夾：** Unity 只測過上面那兩個下載檔，Unreal 還沒測過，目前都當一般資料夾讀取。
 
 加密的封包不會解密。`.7z`、`.rar`、`.tar.gz` 這些格式不會打開。
 
