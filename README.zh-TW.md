@@ -46,18 +46,38 @@
 
 | 需要 | 用途 |
 | :-- | :-- |
-| [Go](https://go.dev/dl/) 1.23 以上 | 安裝。目前還沒有現成的下載檔 |
+| Windows 10 或 11、macOS 13 以上，或 Linux | 執行。不用另外安裝東西 |
 | 打包好的遊戲 | 資料夾、單一檔案或壓縮檔都可以 |
 | Unity 的 `Editor.log` | 只有要列出 Unity 素材時才需要 |
 
 ## 快速開始 🚀
 
-```sh
-go install github.com/jackychenlu/buildheft@latest
-buildheft MyGame/
+到[最新的 release](https://github.com/jackychenlu/buildheft/releases/latest) 下載適合你電腦的檔案：
+
+| 電腦 | 檔案 |
+|---|---|
+| Windows 64 位元 | `buildheft-windows-x64.zip` |
+| Apple 晶片的 Mac | `buildheft-macos-arm64.tar.gz` |
+| Intel 處理器的 Mac | `buildheft-macos-x64.tar.gz` |
+| Linux，64 位元 Intel 或 AMD | `buildheft-linux-x64.tar.gz` |
+
+**Windows：** 解壓縮後，在那個資料夾打開終端機，把遊戲交給它。它沒有自己的視窗，直接點兩下不會有作用。
+
+```powershell
+.\buildheft.exe C:\path\to\MyGame
 ```
 
-接著打開 `buildheft.html`。
+**macOS 和 Linux：** 一樣在終端機執行，這裡以 Apple 晶片的 Mac 為例：
+
+```sh
+curl -LO https://github.com/jackychenlu/buildheft/releases/latest/download/buildheft-macos-arm64.tar.gz
+tar -xzf buildheft-macos-arm64.tar.gz
+./buildheft MyGame/
+```
+
+接著打開 `buildheft.html`。如果系統跳出警告，請看[常見問題](#-windows-或-macos-跳出警告)。
+
+有 [Go](https://go.dev/dl/) 1.23 以上的話，也可以自己編譯：`go install github.com/jackychenlu/buildheft@latest`
 
 ## 使用 🎮
 
@@ -172,6 +192,13 @@ Valve 的[文件](https://partner.steamgames.com/doc/sdk/uploading)說 Steam 會
 加密的封包不會解密。`.7z`、`.rar`、`.tar.gz` 這些格式不會打開。
 
 ## 常見問題 🤔
+
+### ❓ Windows 或 macOS 跳出警告
+
+這些檔案沒有用付費憑證簽章，所以系統不知道是誰做的。檔案由 GitHub 直接用這個 repo 的程式碼編譯，release 裡的 `SHA256SUMS.txt` 列出每個檔案的檢查碼。
+
+- **Windows：** 按 **其他資訊**，再按 **仍要執行**。如果開著[智慧型應用程式控制](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003)，Windows 會擋下沒有簽章的程式，也不能只放行其中一個。
+- **macOS：** 用瀏覽器下載的檔案才會這樣，照上面用 `curl` 下載就不會。先試著打開一次，再到 **系統設定 > 隱私權與安全性** 按 **強制打開**。
 
 ### ❓ 大小和檔案管理員顯示的不一樣
 

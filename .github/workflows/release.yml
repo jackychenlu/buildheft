@@ -1,0 +1,83 @@
+name: release
+# A pull request only builds the downloads and tries them.
+# Pushing a tag such as v0.1.0 also puts them in a draft release. Nobody sees a draft until it is published by hand.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [.github/workflows/release.yml, .github/release-notes.md, go.mod, main.go]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64, goarch: amd64 }
+          - { os: macos-latest, name: macos-arm64, goarch: arm64 }
+          - { os: macos-latest, name: macos-x64, goarch: amd64 }
+          - { os: ubuntu-latest, name: linux-x64, goarch: amd64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      NAME: buildheft-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - name: Build
+        env:
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p pkg files
+          go build -trimpath -ldflags "-s -w" -o pkg/ .
+          cp LICENSE pkg/LICENSE.txt
+          cp "$(go env GOROOT)/LICENSE" pkg/LICENSE-Go.txt
+          if [ "$RUNNER_OS" = Windows ]; then
+            (cd pkg && 7z a "../files/$NAME.zip" .)
+          else
+            tar -czf "files/$NAME.tar.gz" -C pkg .
+          fi
+      # From here on only the finished download is used, away from the source.
+      - name: Try the download
+        run: |
+          dir="$RUNNER_TEMP/download" && mkdir "$dir"
+          if [ "$RUNNER_OS" = Windows ]; then 7z x "-o$dir" "files/$NAME.zip"; else tar -xzf "files/$NAME.tar.gz" -C "$dir"; fi
+          game="$PWD/testdata/godot-4.7/autoload.pck" && cd "$dir" && ls -l
+          version="$(./buildheft --version | tr -d '\r')" && echo "$version"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$version" = "buildheft ${GITHUB_REF_NAME#v}"; fi
+          ./buildheft "$game" --json old.json
+          grep -q autoload buildheft.html
+          ./buildheft "$game" --base old.json --max-growth 0%
+          code=0; ./buildheft "$game" --html none --max-size 1KB || code=$?
+          test "$code" = 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NAME }}
+          path: files/*
+          if-no-files-found: error
+  draft:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd files && sha256sum -- * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag \
+            --title "buildheft ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
