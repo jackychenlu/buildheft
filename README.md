@@ -46,18 +46,38 @@ This one compares version 1.0.1 of the game with 1.0.0. The whole page is in [ex
 
 | You need | For |
 | :-- | :-- |
-| [Go](https://go.dev/dl/) 1.23 or newer | Installing it. There are no ready-made downloads yet |
+| Windows 10 or 11, macOS 13 or newer, or Linux | Running it. Nothing else has to be installed |
 | A packaged game | A folder, a single file or an archive |
 | Unity's `Editor.log` | Only for the list of Unity assets |
 
 ## Quick start 🚀
 
-```sh
-go install github.com/jackychenlu/buildheft@latest
-buildheft MyGame/
+Download the file for your computer from the [latest release](https://github.com/jackychenlu/buildheft/releases/latest):
+
+| Computer | File |
+|---|---|
+| Windows, 64-bit | `buildheft-windows-x64.zip` |
+| Mac with Apple silicon | `buildheft-macos-arm64.tar.gz` |
+| Mac with an Intel processor | `buildheft-macos-x64.tar.gz` |
+| Linux, 64-bit Intel or AMD | `buildheft-linux-x64.tar.gz` |
+
+**Windows:** unpack the zip, open a terminal in that folder and give it your game. It has no window of its own, so a double-click does nothing useful.
+
+```powershell
+.\buildheft.exe C:\path\to\MyGame
 ```
 
-Then open `buildheft.html`.
+**macOS and Linux:** the same in a terminal, here for a Mac with Apple silicon:
+
+```sh
+curl -LO https://github.com/jackychenlu/buildheft/releases/latest/download/buildheft-macos-arm64.tar.gz
+tar -xzf buildheft-macos-arm64.tar.gz
+./buildheft MyGame/
+```
+
+Then open `buildheft.html`. If your system warns about the file, see [the questions](#-windows-or-macos-warns-about-the-download).
+
+With [Go](https://go.dev/dl/) 1.23 or newer you can also build it yourself: `go install github.com/jackychenlu/buildheft@latest`
 
 ## Use 🎮
 
@@ -181,6 +201,13 @@ Things to know:
 - Types and "may not be meant for players" are judged by file name.
 
 ## Questions 🤔
+
+### ❓ Windows or macOS warns about the download
+
+The files are not signed with a paid certificate, so the system does not know who made them. GitHub builds them from the code in this repository, and `SHA256SUMS.txt` in the release lists their checksums.
+
+- **Windows:** choose **More info**, then **Run anyway**. With [Smart App Control](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003) turned on, Windows blocks unsigned programs and allows no exception for a single one.
+- **macOS:** this happens with files downloaded in a browser, not with `curl` as above. Try to open it once, then choose **Open Anyway** under **System Settings > Privacy & Security**.
 
 ### ❓ The sizes differ from my file manager
 
