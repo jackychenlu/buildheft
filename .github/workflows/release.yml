@@ -17,7 +17,7 @@ jobs:
         include:
           - { os: windows-latest, name: windows-x64, goarch: amd64 }
           - { os: macos-latest, name: macos-arm64, goarch: arm64 }
-          - { os: macos-latest, name: macos-x64, goarch: amd64 }
+          - { os: macos-15-intel, name: macos-x64, goarch: amd64 }
           - { os: ubuntu-latest, name: linux-x64, goarch: amd64 }
     runs-on: ${{ matrix.os }}
     defaults:
